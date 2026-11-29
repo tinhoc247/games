@@ -21,16 +21,45 @@ const POWERS = {
 /* trả lời đúng (lần đầu) câu thứ 3, 6, 9, 12, 15… (mỗi bội số của 3) → nhận năng lực */
 
 /* ---------- Firebase ---------- */
-async function fbAuth() {
-  const b = RACE_ADMIN ? { email: RACE_CFG.adminEmail, password: ADMPW, returnSecureToken: true } : { returnSecureToken: true };
-  const r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:' + (RACE_ADMIN ? 'signInWithPassword' : 'signUp') + '?key=' + RACE_CFG.apiKey,
-    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
-  const j = await r.json();
-  if (!r.ok) {
-    const m = (j.error && j.error.message) || '';
-    throw Error(/INVALID_PASSWORD|INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND/.test(m) ? 'Mật khẩu chưa đúng.' : (m || 'Không đăng nhập được.'));
+/* Lỗi đăng nhập → câu tiếng Việt dễ hiểu (TOO_MANY_ATTEMPTS_TRY_LATER = nhiều máy cùng mạng đăng ký tài khoản ẩn danh một lúc) */
+function fbAuthMsg(m) {
+  if (/INVALID_PASSWORD|INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND/.test(m)) return 'Mật khẩu chưa đúng.';
+  if (/TOO_MANY_ATTEMPTS/.test(m)) return RACE_ADMIN ? 'Nhập sai nhiều lần. Chờ vài phút rồi thử lại.' : 'Có quá nhiều bạn vào cùng lúc nên máy chủ đang bận. Em chờ khoảng 1 phút rồi bấm lại nhé.';
+  return m || 'Không đăng nhập được.';
+}
+/* Học sinh: dùng lại tài khoản ẩn danh đã tạo trong tab này (tải lại trang không tạo thêm tài khoản mới).
+   sessionStorage = riêng từng tab nên mở nhiều tab để thử vẫn ra nhiều người chơi khác nhau. */
+const ANON_KEY = 'raceAnonRT';
+let fbAuthP = null;
+function fbAuth() { return fbAuthP || (fbAuthP = fbAuth0().finally(() => { fbAuthP = null; })); }
+async function fbAuth0() {
+  if (!RACE_ADMIN) {
+    try {
+      const rt = sessionStorage.getItem(ANON_KEY);
+      if (rt) {
+        const r0 = await fetch('https://securetoken.googleapis.com/v1/token?key=' + RACE_CFG.apiKey, {
+          method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(rt)
+        });
+        const j0 = await r0.json();
+        if (r0.ok && j0.id_token) { TOK = j0.id_token; RT = j0.refresh_token; ME = j0.user_id; sessionStorage.setItem(ANON_KEY, RT); return; }
+        sessionStorage.removeItem(ANON_KEY);
+      }
+    } catch (_) {}
   }
+  const b = RACE_ADMIN ? { email: RACE_CFG.adminEmail, password: ADMPW, returnSecureToken: true } : { returnSecureToken: true };
+  let j = null, r = null;
+  /* bị giới hạn lượt đăng ký: tự thử lại vài lần, mỗi lần chờ lâu hơn và lệch ngẫu nhiên để cả lớp không dồn vào cùng một giây */
+  for (let i = 0; i < 4; i++) {
+    r = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:' + (RACE_ADMIN ? 'signInWithPassword' : 'signUp') + '?key=' + RACE_CFG.apiKey,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+    j = await r.json();
+    if (r.ok || RACE_ADMIN || !/TOO_MANY_ATTEMPTS/.test((j.error && j.error.message) || '')) break;
+    await new Promise(res => setTimeout(res, 1500 * (i + 1) + Math.random() * 2500));
+  }
+  if (!r.ok) throw Error(fbAuthMsg((j.error && j.error.message) || ''));
   TOK = j.idToken; RT = j.refreshToken; ME = j.localId;
+  if (!RACE_ADMIN) { try { sessionStorage.setItem(ANON_KEY, RT); } catch (_) {} }
 }
 async function fbRefresh() {
   if (!RT) return fbAuth();

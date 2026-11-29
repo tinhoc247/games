@@ -46,5 +46,11 @@ Phiên chơi có thêm trường `map` (`mix|forest|desert|snow|city|random|pick
 
 `index.html` (học sinh) · `admin.html` (điều khiển + báo cáo). Dùng lại `../chay-dua/race.js`, `race-q.js`, `qbase.css`, `race.css` (đừng xoá thư mục chay-dua). Firebase: `tank/sessions|quiz|players|events/<mã>`. Bản đồ sinh từ `seed` của phiên nên mọi máy thấy cùng một bản đồ.
 
+## Hiệu năng & lớp đông (v1.6)
+- **Nguyên nhân lag thường gặp**: máy học sinh yếu (Chromebook, tablet, máy phòng tin học không có card đồ hoạ) phải vẽ + tính va chạm cho cả lớp; mạng Wi-Fi trường chia sẻ cho nhiều máy. Mỗi máy tải danh sách người chơi của cả lớp nên tải mạng tăng theo bình phương số người.
+- **Đã tối ưu**: va chạm dùng lưới không gian; xe/tên/đạn vẽ bằng sprite dựng sẵn; máy chạy < 25 fps tự giảm độ phân giải; nhịp hỏi mạng tự giãn theo số người (≈ 20% ít băng thông hơn ở lớp 40 người).
+- **Gợi ý khi dạy**: lớp trên ~35 máy nên chia 2 phòng (2 mã) hoặc chia đội trong cùng phòng nhưng giảm số máy chơi cùng lúc; dùng Chrome/Edge bản mới, đóng bớt tab; bật "Tăng tốc phần cứng" trong cài đặt trình duyệt; nếu ping ở góc màn hình thường > 400 ms (cam/đỏ) thì lỗi nằm ở Wi-Fi, không phải ở game.
+- **Đo thử**: `node tools/loadtest/perf-bench.js . 40 20` (xem `tools/loadtest/README.md`).
+
 ## Giữ quota
 Máy học sinh ghi vị trí mỗi 0,3 giây và hỏi danh sách người chơi + sự kiện bắn mỗi 0,7 giây (chế độ nhiều người); chế độ 1 người chỉ ghi điểm mỗi 3 giây. Lớp trên ~40 máy nên thử trước bằng `tools/loadtest`.

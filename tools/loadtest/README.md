@@ -10,3 +10,9 @@ WAIT=30 PLAY=45 node tools/loadtest/harness.js 8802 chay-dua 40 4
 ```
 Game: `doi-vang`, `bao-ve` (chỉ đo phòng chờ), `chay-dua`, `kho-bau`. `NOETAG=1` mô phỏng Firebase không hỗ trợ ETag.
 Kết quả: MB/giờ cho cả lớp N học sinh (phòng chờ, đang chơi), và MB khi vào phòng lần đầu / vào lại.
+
+## Đo hiệu năng phía học sinh (Tank War)
+```bash
+CPU=6 MAPK=forest node tools/loadtest/perf-bench.js . 40 20   # 40 người chơi giả, máy học sinh chậm gấp 6 lần
+```
+In FPS, thời gian khung hình và băng thông. So sánh trước/sau mỗi lần sửa game; chạy 2–3 lần vì kết quả dao động.

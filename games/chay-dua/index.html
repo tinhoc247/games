@@ -81,6 +81,7 @@
       S = await fb(G('sessions/' + CODE));
       if (!S) throw Error('Phòng không còn tồn tại.');
       if (S.status === 'ended') throw Error('Cuộc đua này đã kết thúc.');
+      if (S.kicked && S.kicked[ME]) throw Error('Em đã bị mời ra khỏi phòng này.');
       PL = (await fb(G('players/' + CODE))) || {};
       if (taken().has(joinAv)) { drawAv(); }
       await fb(G('players/' + CODE + '/' + ME), 'PUT', { name, av: joinAv, pos: 0, ok: 0, bad: 0, wq: 0, qn: 0, joined: Date.now() });
@@ -124,6 +125,7 @@
       const p = p0 || window.PLR;
       if (!s) { ticking = false; if (ENDED) { clearInterval(TI); return; } return gone('Phòng đã bị xoá.'); }
       S = s; PL = p || {};
+      if (S.kicked && S.kicked[ME]) { ticking = false; return gone('Em đã bị thầy/cô mời ra khỏi phòng.'); }
       if (!PL[ME]) { ticking = false; return gone('Em đã được mời ra khỏi phòng.'); }
       Object.keys(ev).sort().forEach(k => { if (seen.has(k)) return; seen.add(k); lastKey = k; onEvent(ev[k]); });
       const prevStart = started, prevEnd = ENDED; started = S.status === 'running' || S.status === 'ended'; ENDED = S.status === 'ended' || Object.values(PL).some(v => v && v.fin > 0);
@@ -295,6 +297,7 @@
       if (sv && sv.code === CODE && sv.rt) {                       /* vào lại sau khi tải lại trang */
         RT = sv.rt; ME = sv.id; await fbRefresh(); if (ME !== sv.id) ME = sv.id;
         const [s, me] = await Promise.all([fb(G('sessions/' + CODE)), fb(G('players/' + CODE + '/' + ME))]);
+        if (s && s.kicked && s.kicked[ME]) return gone('Em đã bị thầy/cô mời ra khỏi phòng.');
         if (s && me && me.name) { S = s; await enter(false); return; }
       }
       await fbAuth();

@@ -31,6 +31,14 @@ Mã gần đây hiện ở cột phải, kèm trạng thái (đang chờ, đang 
 
 Trong lúc chờ admin bấm **Bắt đầu**, màn hình học sinh của cả 5 game hiện **mã game** (bấm để chép) và mục **📖 Cách chơi** của đúng game đó (thu/mở được). Nội dung nằm trong `howto.js` (đối tượng `GUIDES`, mỗi game một mục); sửa luật ở đó là cập nhật cho mọi phòng chờ. Game mới: thêm 1 mục vào `GUIDES`, nạp `<script src="../../howto.js">` và chèn `${HowTo.block('id-game', CODE)}` vào HTML phòng chờ.
 
+## Loại người chơi ở màn hình chờ (v1.7)
+
+Ở phòng điều khiển của **cả 5 game**, trong lúc chờ Bắt đầu, admin thấy danh sách người đã vào và bấm **✕** cạnh tên để loại (đặt tên không phù hợp, vào nhầm...). Bạn bị loại thấy thông báo, không vào lại được bằng máy đó; muốn vào lại phải đổi tên (Đổi Vàng, Bảo vệ, Kho báu) hoặc admin phải tạo mã mới (Chạy đua, Tank War). Chạy đua và Tank War không cần đổi Rules (Chạy đua ghi sổ loại vào `race/sessions/<mã>/kicked`, chỉ admin ghi được).
+
+## Lỗi TOO_MANY_ATTEMPTS_TRY_LATER
+
+Firebase giới hạn số tài khoản ẩn danh tạo từ cùng một địa chỉ IP trong thời gian ngắn; cả lớp dùng chung Wi-Fi trường nên dễ chạm giới hạn lúc cả lớp vào phòng cùng lúc. Từ v1.7 Tank War và Chạy đua dùng lại tài khoản trong tab (tải lại trang không tạo mới), tự thử lại tối đa 4 lần và báo lỗi tiếng Việt. Nếu lớp rất đông (>40 máy) vẫn bị chặn: bảo học sinh vào lệch nhau vài giây, hoặc chờ khoảng 1 phút rồi bấm lại.
+
 ## Những điều cần biết
 
 - **Đăng nhập một lần**: mật khẩu được giữ trên trình duyệt (localStorage, hết hạn sau 12 giờ) nên mở phòng điều khiển ở tab mới vẫn tự đăng nhập. Nếu máy dùng chung, bấm "Đăng xuất" ở dashboard để xoá ngay. Nếu phải nhập lại mật khẩu ở trang admin của game, trang vẫn mở đúng phòng điều khiển của mã (`?ctl=MÃ`) chứ không nhảy về thư viện.

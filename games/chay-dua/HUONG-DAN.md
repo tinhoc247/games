@@ -60,3 +60,7 @@ Chưa thêm thì học sinh/admin sẽ thấy "Không có quyền truy cập d�
 `index.html` (học sinh) · `admin.html` (điều khiển + báo cáo) · `race.js` (Firebase, âm thanh, xếp hạng) · `race-q.js` + `qbase.css` (hiển thị câu hỏi, lấy từ Đổi Vàng) · `race.css` (giao diện đường đua).
 
 Dữ liệu Firebase: `race/sessions/<mã>`, `race/quiz/<mã>`, `race/players/<mã>/<uid>`, `race/logs/<mã>/<uid>`, `race/events/<mã>/<id>` (hiệu ứng năng lực).
+
+
+## Màn hình chiếu (v1.8)
+Phòng điều khiển bỏ nền trang trí, đường đua lấp đầy cửa sổ trình duyệt và tự co giãn khi đổi kích thước cửa sổ. Muốn toàn màn hình thật thì bấm F11 hoặc nút ⛶ ở góc.

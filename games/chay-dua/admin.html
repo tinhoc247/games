@@ -28,6 +28,11 @@ body{overflow:auto}
 .rd2 .tk2{position:absolute;top:10px;bottom:10px;width:1px;background:#ffffff1f}
 .rd2 .rc{position:absolute;display:flex;align-items:center;gap:3px;transform:translate(-100%,-50%);white-space:nowrap;transition:left .9s cubic-bezier(.4,0,.2,1),top .5s;z-index:2}
 .rd2 .rc.kk{cursor:pointer}
+.pls{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.pls .pi{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:#f1f5f9;font-weight:800}
+.pls .pi .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pls .kk2{cursor:pointer;color:#fff;background:#ef4444;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:13px;flex:none}
+.pls .kk2:hover{background:#b91c1c}
 .rd2 .rc:hover{z-index:9999!important}
 .rd2 .rc .nm2{max-width:140px;overflow:hidden;text-overflow:ellipsis;padding:1px 9px;border-radius:99px;font-size:12px;font-weight:800;line-height:18px;color:#fff;background:#1f2a2e;border:2px solid #ea8a2b;box-shadow:0 2px 3px #0005}
 .rd2 .rc.lead .nm2{background:#ea8a2b;border-color:#ea8a2b}
@@ -45,6 +50,16 @@ body{overflow:auto}
 .lg form{width:100%;max-width:380px;background:#fff;border-radius:22px;padding:26px 22px;text-align:center;box-shadow:0 10px 30px #0004}
 .lg h2{margin:0 0 14px;color:#c2410c}
 .dash{position:fixed;left:8px;bottom:8px;z-index:50;background:rgba(20,33,61,.82);color:#fff;font:600 12px/1 system-ui,sans-serif;padding:7px 10px;border-radius:8px;text-decoration:none}
+
+/* v1.8: màn hình chiếu – bỏ nền trang trí, đường đua rộng và cao hết cỡ */
+body.adm{background:#0b1220}
+body.adm .scene{display:none}
+.wrapA{max-width:none;padding:10px 12px;gap:12px;grid-template-columns:minmax(0,3.6fr) minmax(300px,1fr)}
+.lanes{max-height:none;overflow:hidden}
+.rd2{--sp:250px;border-radius:10px}
+.rd2 .rc .nm2{font-size:var(--u,12px);line-height:calc(var(--u,12px)*1.5);max-width:calc(var(--u,12px)*12);padding:1px calc(var(--u,12px)*.75)}
+.rd2 .rc .av{font-size:var(--av,20px)}
+.feed{max-height:calc(100vh - 520px);min-height:160px}
 </style>
 <link rel="stylesheet" href="../../fonts/vn-font.css"></head>
 <body class="adm">
@@ -133,6 +148,8 @@ body{overflow:auto}
   function countdownStart(startAt, off) {
     return new Promise(res => raceCountdown(startAt, off, $('#ovC'), $('#ovCn'), res));
   }
+  /* giao diện lấp đầy cửa sổ trình duyệt (không dùng chế độ toàn màn hình): vẽ lại đường đua khi đổi kích thước cửa sổ */
+  window.addEventListener('resize', () => updLanes());
   async function startRace() {
     if (!L().length && !confirm('Chưa có người chơi nào trong phòng. Vẫn bắt đầu?')) return;
     try {
@@ -147,8 +164,12 @@ body{overflow:auto}
     try { await fb(G('sessions/' + CODE), 'PATCH', { status: 'ended', endedAt: { '.sv': 'timestamp' } }); S.status = 'ended'; Snd.win(); draw(); } catch (e) { toast(e.message); }
   }
   async function kick(id) {
-    const r = PL[id]; if (!r || !confirm('Mời ' + r.name + ' ra khỏi phòng?')) return;
-    try { await fb(G('players/' + CODE + '/' + id), 'DELETE'); delete PL[id]; draw(); } catch (e) { toast(e.message); }
+    const r = PL[id]; if (!r || !confirm('Mời ' + r.name + ' ra khỏi phòng?\nBạn này sẽ bị đẩy ra và không vào lại được.')) return;
+    try {
+      /* ghi vào phiên (chỉ admin ghi được): học sinh thấy tên mình trong "kicked" thì bị đẩy ra và không vào lại bằng máy đó */
+      await fb(G('sessions/' + CODE + '/kicked/' + id), 'PUT', { name: String(r.name || '').slice(0, 40), at: { '.sv': 'timestamp' } });
+      await fb(G('players/' + CODE + '/' + id), 'DELETE'); delete PL[id]; draw(); toast('Đã mời ' + r.name + ' ra khỏi phòng.');
+    } catch (e) { toast(e.message); }
   }
   function toast(t) { const d = document.createElement('div'); d.textContent = t; $('#toast').appendChild(d); setTimeout(() => d.remove(), 4000); }
   const link = () => { const u = new URL('../../index.html', location.href); u.searchParams.set('code', CODE); return u.href; };   /* trang học sinh chung */
@@ -162,7 +183,7 @@ body{overflow:auto}
 
   /* ---------- Vẽ (khung vẽ 1 lần theo trạng thái; làn đua cập nhật tại chỗ để avatar chạy mượt) ---------- */
   let shell = '';
-  const SP = 190, FW = 30;   /* vùng xuất phát (chừa chỗ cho nhãn tên) và vạch đích, px */
+  const SP = 250, FW = 36;   /* vùng xuất phát (chừa chỗ cho nhãn tên) và vạch đích, px */
   const posLeft = pct => `calc(${SP}px + (100% - ${SP + FW}px) * ${pct.toFixed(4)})`;
   function buildRoad(box) {
     const ticks = NQ <= 60 ? Array.from({ length: Math.max(0, NQ - 1) }, (_, k) => `<i class="tk2" style="left:calc(${SP}px + (100% - ${SP + FW}px) * ${((k + 1) / NQ).toFixed(4)})"></i>`).join('') : '';
@@ -175,8 +196,10 @@ body{overflow:auto}
     let rd = box.querySelector('.rd2');
     if (!ids.length) { box.innerHTML = '<p class="hint">Chưa có người chơi. Gửi mã hoặc link cho học sinh.</p>'; return; }
     if (!rd) rd = buildRoad(box);
-    const n = ids.length, H = Math.max(300, Math.min(n * 34 + 24, 720));
-    rd.style.height = H + 'px';
+    const n = ids.length, top = box.getBoundingClientRect().top + window.scrollY, avail = Math.max(300, window.innerHeight - top - 44);
+    const H = Math.round(Math.max(300, Math.min(avail, n * 90 + 24))), lane = (H - 20) / n;
+    const avF = Math.max(20, Math.min(46, lane * 0.56));        /* chữ và avatar to dần khi ít người / màn hình cao */
+    rd.style.height = H + 'px'; rd.style.setProperty('--av', avF.toFixed(1) + 'px'); rd.style.setProperty('--u', Math.max(12, avF * 0.62).toFixed(1) + 'px');
     const ranks = {}; L().forEach((r, i) => ranks[r.id] = i + 1);
     rd.querySelectorAll('.rc').forEach(e => { if (!PL[e.dataset.id]) e.remove(); });
     ids.forEach((id, i) => {
@@ -197,7 +220,7 @@ body{overflow:auto}
     const st = S.status, ended = st === 'ended', P = L();
     const key = [st, NQ, S.title, CTL].join('|');
     if (key !== shell) {
-      shell = key;
+      shell = key; draw.jh = null;
       const btns = CTL ? (st === 'waiting' ? '<button class="gr" id="bS">▶ Bắt đầu cuộc đua</button>' : st === 'running' ? '<button class="rd" id="bE">⏹ Kết thúc</button>' : '') : '';
       const stTxt = { waiting: '⏳ Đang chờ', running: '🏃 Đang đua', ended: '🏁 Đã kết thúc' }[st] || st;
       app.innerHTML = `<div class="top"><h1>🏁 ${esc(S.title || 'Chạy đua')}</h1><span class="code">${esc(CODE)}</span><span class="st">${stTxt}</span>
@@ -205,6 +228,7 @@ body{overflow:auto}
         <button class="alt" id="bL">🔗 Chép link</button>${btns}${ended ? '<button class="alt" id="bC">⬇ CSV</button>' : ''}</div>
         <div class="wrapA"><div>${ended ? '<div class="panel" id="sumP"></div>' : '<div class="panel"><h3>🛣️ Đường đua</h3><div class="lanes" id="lanes"></div></div>'}</div>
         <div>${st === 'waiting' ? `<div class="panel" style="margin-bottom:14px"><h3>Mời học sinh vào</h3><div class="big2">${esc(CODE)}</div><p class="hint" style="text-align:center">Học sinh mở trang chủ rồi nhập mã này. Hoặc gửi link:<br><b style="word-break:break-all">${esc(link())}</b></p></div>` : ''}
+        ${st === 'waiting' ? `<div class="panel" style="margin-bottom:14px"><h3 id="plh">👥 Người tham gia</h3><div class="pls" id="pls"></div></div>` : ''}
         ${ended ? '' : '<div class="panel" style="margin-bottom:14px"><h3>🥇 Xếp hạng</h3><ol class="rank" id="rk"></ol></div>'}
         <div class="panel"><h3>📣 Diễn biến</h3><div class="feed" id="fd"></div></div></div></div>`;
       const g = id => document.getElementById(id);
@@ -213,6 +237,15 @@ body{overflow:auto}
       $('.wrapA').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) kick(b.dataset.k); });
     }
     $('#cnt').textContent = '👥 ' + P.length;
+    /* danh sách người tham gia ở màn hình chờ (theo thứ tự vào phòng) + ✕ để loại; chỉ vẽ lại khi có thay đổi */
+    if ($('#pls')) {
+      const J = Object.entries(PL).filter(([, v]) => v && v.name).map(([id, v]) => ({ id, ...v })).sort((a, b) => (a.joined | 0) - (b.joined | 0));
+      const jh = J.map(r => r.id + '|' + r.name + '|' + r.av).join('\n') + '|' + !!CTL;
+      if (jh !== draw.jh) {
+        draw.jh = jh; $('#plh').textContent = '👥 Người tham gia (' + J.length + ')';
+        $('#pls').innerHTML = J.map(r => `<div class="pi">${avOf(r.av)}<span class="nm" title="${esc(r.name)}">${esc(r.name)}</span>${CTL ? `<b class="kk2" data-k="${esc(r.id)}" title="Loại ${esc(r.name)} khỏi phòng">✕</b>` : ''}</div>`).join('') || '<p class="hint">Chưa có ai vào phòng.</p>';
+      }
+    } else draw.jh = null;
     if (ended) { const sp = $('#sumP'); if (sp) sp.innerHTML = `<div class="big2">🏆 Cuộc đua kết thúc</div>${sumHtml(PL, LGall, QS, NQ, '')}`; }
     else {
       updLanes();
