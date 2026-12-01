@@ -6,16 +6,10 @@
 <title>Chạy đua</title>
 <link rel="stylesheet" href="qbase.css">
 <link rel="stylesheet" href="race.css">
-<link rel="stylesheet" href="../../fonts/vn-font.css"></head>
+<link rel="stylesheet" href="../../fonts/vn-font.css">
+<style>/* v1.10: màn hình học sinh – bỏ nền trang trí, dùng nền tối trơn */
+body{background:#0b1220}#modal{background:#0b1220}</style></head>
 <body>
-<div class="scene" aria-hidden="true">
-  <div class="sun"></div><i class="cl c1">☁️</i><i class="cl c2">☁️</i><i class="cl c3">☁️</i>
-  <div class="hill h1"></div><div class="hill h2"></div>
-  <span class="tree" style="left:6%">🌳</span><span class="tree" style="left:22%;font-size:30px">🌲</span><span class="tree" style="right:9%">🌳</span><span class="tree" style="right:27%;font-size:32px">🌴</span>
-  <div class="flags"></div><div class="stand"></div>
-  <div class="crowd" id="crowd"></div><div class="road"></div>
-</div>
-
 <div id="hud"></div>
 <div id="app"></div>
 <div id="modal"><div class="box" id="mbox"></div></div>
@@ -31,8 +25,6 @@
 <script>
 (function () {
   'use strict';
-  document.getElementById('crowd').innerHTML = Array.from({ length: 60 }, (_, i) => '<span>' + ['🙌', '🧑‍🎓', '📣', '👏', '🎉', '🧒', '🙋'][i % 7] + '</span>').join('');
-
   /* ---------- Trạng thái ---------- */
   const q = new URLSearchParams(location.search);
   let CODE = String(q.get('code') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);

@@ -1,7 +1,8 @@
 /* Phiên bản hệ thống. Mỗi lần điều chỉnh / vá lỗi: tăng số ở HUB_VERSION và thêm 1 dòng lên ĐẦU HUB_CHANGELOG.
    Quy ước: sửa lỗi nhỏ → v1.1, v1.2…; thay đổi lớn → v2.0. */
-window.HUB_VERSION = '1.9';
+window.HUB_VERSION = '1.10';
 window.HUB_CHANGELOG = [
+  ['1.10', '01/12/2026', 'Chạy đua (màn hình học sinh đang chơi): bỏ nền trang trí (trời, mây, đồi, khán đài, đường đua), dùng nền tối trơn cho gọn mắt và nhẹ máy. Không cần đổi Rules.'],
   ['1.9', '01/12/2026', 'Tank War (admin): thêm đồng hồ đếm ngược thời gian còn lại ngay trên thanh đầu trang, xem được trong lúc đang chơi (hiện "Chuẩn bị…" lúc 3-2-1, còn dưới 1 phút thì đổi đỏ và nhấp nháy; bài tập về nhà hiện "Đóng sau…"). Không cần đổi Rules.'],
   ['1.8', '28/11/2026', 'Chạy đua (màn hình admin/chiếu lớp): bỏ nền trang trí (trời, đồi, khán đài), nền tối gọn; đường đua mở rộng hết chiều ngang và chiều cao màn hình, tên và avatar tự to lên theo số người; giao diện lấp đầy cửa sổ trình duyệt, tự co giãn theo kích thước cửa sổ (không ép chế độ toàn màn hình).'],
   ['1.7', '28/11/2026', 'Sửa lỗi TOO_MANY_ATTEMPTS_TRY_LATER khi vào Tank War / Chạy đua: mỗi lần tải trang không còn tạo thêm tài khoản ẩn danh (dùng lại trong tab), tự thử lại có chờ khi Firebase giới hạn lượt đăng ký (cả lớp cùng một mạng Wi-Fi), và báo lỗi bằng tiếng Việt. Admin có thể loại (kick) người chơi ngay ở màn hình chờ của cả 5 game: Chạy đua thêm khung \"Người tham gia\" có dấu ✕ (và chặn vào lại), Bảo vệ thêm dấu ✕ ở màn hình chia đội. Không cần đổi Rules.'],
