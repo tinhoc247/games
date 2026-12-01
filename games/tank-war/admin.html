@@ -10,7 +10,7 @@
 body{overflow:auto;background:linear-gradient(135deg,#2f5a2a,#162a14)}#app{height:auto;min-height:100%;overflow:visible}
 .top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:rgba(15,23,42,.92);color:#fff}
 .top h1{margin:0;font-size:20px;flex:1;min-width:160px}.top .code{font-size:30px;font-weight:900;letter-spacing:6px;color:#fde047;background:#ffffff18;padding:2px 14px;border-radius:12px}
-.top .st{padding:3px 12px;border-radius:99px;font-weight:800;background:#ffffff22}.top button{padding:8px 14px;font-size:15px}
+.top .st{padding:3px 12px;border-radius:99px;font-weight:800;background:#ffffff22}.top .tmr{font-size:24px;font-variant-numeric:tabular-nums;background:#16a34a;color:#fff;min-width:110px;text-align:center}.top .tmr.low{background:#dc2626;animation:tb 1s infinite}.top .tmr.idle{background:#ffffff22;font-size:16px}@keyframes tb{50%{opacity:.55}}.top button{padding:8px 14px;font-size:15px}
 .wrapA{max-width:1100px;margin:0 auto;padding:14px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:14px;align-items:start}
 @media(max-width:900px){.wrapA{grid-template-columns:1fr}}
 .panel{background:rgba(255,255,255,.97);border-radius:20px;padding:14px 16px;box-shadow:0 8px 24px #0004;margin-bottom:14px}.panel h3{margin:0 0 8px;color:#14532d}
@@ -55,7 +55,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1p
   }
   async function start() {
     if (!CODE) return location.replace('../../admin.html');
-    try { S = await fb(TG('sessions/' + CODE)); if (!S) { app.innerHTML = '<div class="lg"><form><h2>Không tìm thấy phòng ' + esc(CODE) + '</h2></form></div>'; return; } await tick(); setInterval(tick, 2000); }
+    try { S = await fb(TG('sessions/' + CODE)); if (!S) { app.innerHTML = '<div class="lg"><form><h2>Không tìm thấy phòng ' + esc(CODE) + '</h2></form></div>'; return; } await tick(); setInterval(tick, 2000); setInterval(clock, 1000); }
     catch (e) { app.innerHTML = '<div class="lg"><form><h2>Lỗi</h2><p class="err">' + esc(e.message) + '</p></form></div>'; }
   }
   async function tick() {
@@ -65,6 +65,21 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1p
       if (CTL && S.mode !== 'solo' && S.status === 'running' && +S.startedAt > 0 && !autoEnd && Date.now() > +S.startedAt + CD_LEAD + CD_GO + (+S.dur || 10) * 60000 + 2000) { autoEnd = true; endGame(true); }
       draw();
     } catch (_) {}
+  }
+  /* đồng hồ thời gian còn lại, cập nhật mỗi giây (cùng công thức với phía người chơi) */
+  const mmss = ms => { const t = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), x = t % 60, z = n => String(n).padStart(2, '0'); return (h ? h + ':' + z(m) : z(m)) + ':' + z(x); };
+  function clock() {
+    const el = $('#tmr'); if (!el || !S) return;
+    const solo = S.mode === 'solo', hw = solo && +S.start > 0 && +S.end > 0, tn = Date.now(); let txt = '', cls = 'st tmr idle';
+    if (S.status === 'ended' || (hw && tn > +S.end)) txt = '🏁 Hết giờ';
+    else if (hw) { if (tn < +S.start) txt = '⏳ Mở sau ' + mmss(+S.start - tn); else { txt = '⏱ Đóng sau ' + mmss(+S.end - tn); cls = 'st tmr'; } }
+    else if (solo) txt = '⏱ ' + (+S.dur || 10) + ' phút/lượt';
+    else if (S.status === 'running' && +S.startedAt > 0) {
+      const go = +S.startedAt + CD_LEAD + CD_GO, end = go + (+S.dur || 10) * 60000;
+      if (tn < go) txt = '🚦 Chuẩn bị…'; else { const left = end - tn; txt = '⏱ ' + mmss(left); cls = 'st tmr' + (left <= 60000 ? ' low' : ''); }
+    } else if (S.status === 'running') txt = '⏱ …';
+    else txt = '⏱ ' + (+S.dur || 10) + ':00';
+    if (el.textContent !== txt) el.textContent = txt; if (el.className !== cls) el.className = cls;
   }
   async function startGame() { try { await fb(TG('sessions/' + CODE), 'PATCH', { status: 'running', startedAt: { '.sv': 'timestamp' } }); S.status = 'running'; shell = ''; tick(); } catch (e) { toast(e.message); } }
   async function endGame(auto) { if (!auto && !confirm('Kết thúc trận và hiện bảng kết quả cho tất cả?')) return; try { await fb(TG('sessions/' + CODE), 'PATCH', { status: 'ended', endedAt: { '.sv': 'timestamp' } }); S.status = 'ended'; shell = ''; draw(); } catch (e) { toast(e.message); } }
@@ -89,14 +104,14 @@ table{width:100%;border-collapse:collapse}td,th{padding:6px 8px;border-bottom:1p
     if (key !== shell) {
       shell = key; draw.jh = null; const stT = { waiting: '⏳ Đang chờ', pre: '⏳ Chưa mở', running: solo ? '🏃 Đang mở' : '🔥 Đang đấu', ended: '🏁 Đã kết thúc' }[st] || st;
       const b = !CTL ? '' : st === 'waiting' ? '<button class="gr" id="bS">▶ Bắt đầu trận</button>' : (st === 'running' || st === 'pre') ? '<button class="rd" id="bE">⏹ ' + (solo ? 'Đóng bài tập' : 'Kết thúc') + '</button>' : '';
-      app.innerHTML = `<div class="top"><h1>💥 ${esc(S.title || 'Tank War')}</h1><span class="code">${esc(CODE)}</span><span class="st">${stT}</span><span class="st" id="cnt"></span><span class="st">${solo ? 'Offline · ' + (+S.bots || 4) + ' xe máy' + (hw ? ' · mở ' + fm(S.start) + ' → đóng ' + fm(S.end) : '') : 'Nhiều người' + (+S.teams > 0 ? ' · ' + S.teams + ' đội' : ' · chơi đơn')} · ${+S.dur || 10} phút/lượt</span><span class="st">${({ mix: '🗺️ Hỗn hợp', forest: '🌲 Rừng rậm', desert: '🏜️ Sa mạc', snow: '❄️ Tuyết nguyên', city: '🏙️ Thành phố', random: '🎲 Ngẫu nhiên', pick: '🙋 HS tự chọn' })[S.map || 'mix'] || '🗺️ Hỗn hợp'}</span>
+      app.innerHTML = `<div class="top"><h1>💥 ${esc(S.title || 'Tank War')}</h1><span class="code">${esc(CODE)}</span><span class="st">${stT}</span><span class="st" id="cnt"></span><span class="st tmr idle" id="tmr"></span><span class="st">${solo ? 'Offline · ' + (+S.bots || 4) + ' xe máy' + (hw ? ' · mở ' + fm(S.start) + ' → đóng ' + fm(S.end) : '') : 'Nhiều người' + (+S.teams > 0 ? ' · ' + S.teams + ' đội' : ' · chơi đơn')} · ${+S.dur || 10} phút/lượt</span><span class="st">${({ mix: '🗺️ Hỗn hợp', forest: '🌲 Rừng rậm', desert: '🏜️ Sa mạc', snow: '❄️ Tuyết nguyên', city: '🏙️ Thành phố', random: '🎲 Ngẫu nhiên', pick: '🙋 HS tự chọn' })[S.map || 'mix'] || '🗺️ Hỗn hợp'}</span>
         <button class="alt" id="bL">🔗 Chép link</button>${b}<button class="alt" id="bC">⬇ CSV</button></div>
         <div class="wrapA"><div class="panel"><h3>🏆 Bảng xếp hạng (số lần hạ đối thủ, rồi vàng đang có)</h3><div id="rk"></div></div>
         <div><div class="panel"><h3 style="display:flex;align-items:center;gap:8px"><span id="plh">👥 Người tham gia</span>${CTL ? INF('Bấm ✕ cạnh tên để loại bạn đặt tên không phù hợp hoặc gian lận. Bạn bị loại không vào lại được bằng máy đó.') : ''}</h3><div class="pls" id="pls"></div></div>${st === 'waiting' || st === 'pre' ? `<div class="panel"><h3>Mời học sinh vào</h3><div class="big2">${esc(CODE)}</div><p class="hint" style="text-align:center">Học sinh nhập mã ở trang chủ hoặc dùng link:<br><b style="word-break:break-all">${esc(link())}</b></p></div>` : ''}<div class="panel" id="tm"></div></div></div>`;
       $('#bL').onclick = async () => { try { await navigator.clipboard.writeText(link()); toast('Đã chép link'); } catch (_) { prompt('Chép link:', link()); } };
       $('#bC').onclick = csv; if ($('#bS')) $('#bS').onclick = startGame; if ($('#bE')) $('#bE').onclick = () => endGame(false);
     }
-    const R = rows(), md = ['🥇', '🥈', '🥉']; $('#cnt').textContent = '👥 ' + R.length;
+    const R = rows(), md = ['🥇', '🥈', '🥉']; $('#cnt').textContent = '👥 ' + R.length; clock();
     /* danh sách người tham gia (theo thứ tự vào phòng); chỉ vẽ lại khi có thay đổi để không nháy */
     const J = R.slice().sort((a, b) => (a.joined | 0) - (b.joined | 0)), jh = J.map(r => r.id + '|' + r.name + '|' + r.av + '|' + r.team).join('\n') + '|' + !!CTL;
     if (jh !== draw.jh) {
