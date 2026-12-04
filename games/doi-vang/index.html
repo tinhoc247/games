@@ -437,7 +437,7 @@ const CHC=`<svg viewBox="0 0 100 90" width="80" height="72"><ellipse cx="50" cy=
 function mirrors(){M3=draw3();OPENING=false;modal(`<div class="big pop">🎉</div><h3>Chính xác! Chọn 1 trong 3 rương</h3><div class="mirrors">${M3.map((x,i)=>`<button class="mr3" onclick="openM(${i})">${CHC}</button>`).join('')}</div>`)}
 function openM(i){if(OPENING||LOCK||ENDED)return;OPENING=true;document.querySelectorAll('.mr3').forEach((b,k)=>{b.disabled=true;if(k==i)b.classList.add('op')});const mm=$('.mirrors');if(mm)mm.classList.add('go2');setTimeout(()=>{OPENING=false;if(!ENDED)openM2(i)},650)}
 function openM2(i){let t=M3[i];if(t[0]=='swap'&&isTop())t=OUT[0];const oth=Object.entries(PL).filter(([id])=>id!=ME).map(([id,v])=>({id,...v})).sort((a,b)=>b.gold-a.gold);
- if(['s50','s75','swap'].includes(t[0])){if(!oth.length)t=OUT[0];else{const ti={s50:'🥷 Lấy 50% vàng của ai?',s75:'🦹 Lấy 75% vàng của ai?',swap:'🔄 Đổi vàng với ai?'}[t[0]];return modal(`<h3>${ti}</h3>${oth.map(r=>`<button class="tg2 opt" onclick="applyOut('${t[0]}','${r.id}')">${avH(r.av)} ${esc(r.name)} — 💰 ${r.gold|0}</button>`).join('')}`)}}applyOut(t[0])}
+ if(['s50','s75','swap'].includes(t[0])){if(!oth.length)t=OUT[0];else{const ti={s50:'🥷 Lấy 50% vàng của ai?',s75:'🦹 Lấy 75% vàng của ai?',swap:'🔄 Đổi vàng với ai?'}[t[0]];modal(`<h3>${ti}</h3><div class="nbar" id="pkb"><i style="animation-duration:10s"></i></div>${oth.map(r=>`<button class="tg2 opt" onclick="applyOut('${t[0]}','${r.id}')">${avH(r.av)} ${esc(r.name)} — 💰 ${r.gold|0}</button>`).join('')}`);pickTimer();return}}applyOut(t[0])}
 async function applyOnce(k,vid){if(ENDED)return '';
  const inc=(id,d)=>({[id+'/gold']:{'.sv':{increment:d}}}),g=(await fb(G(`players/${CODE}/${ME}/gold`)))|0;let d=0,msg='',vd=0,vg=0,vn='';
  if(vid){const vp=await fb(G(`players/${CODE}/${vid}`));if(!vp)throw Error('Người chơi này đã rời phòng');vg=vp.gold|0;vn=vp.name||'';
@@ -448,7 +448,8 @@ async function applyOnce(k,vid){if(ENDED)return '';
   if(d)await fb(G('players/'+CODE),'PATCH',inc(ME,d))}
  return msg}
 function lockBox(){document.querySelectorAll('#mbox button').forEach(b=>b.disabled=true);$('#mbox').insertAdjacentHTML('beforeend','<p class="hint wt">⏳ Đang mở rương…</p>')}
-async function applyOut(k,vid){if(LOCK)return;LOCK=true;lockBox();
+function pickTimer(){clearInterval(window.PKT);const e=Date.now()+10000;window.PKT=setInterval(()=>{if(ENDED||LOCK||!document.getElementById('pkb')){clearInterval(window.PKT);return}if(Date.now()>=e){clearInterval(window.PKT);nxtQ()}},250)}
+async function applyOut(k,vid){clearInterval(window.PKT);if(LOCK)return;LOCK=true;lockBox();
  try{let msg;for(let n=0;;n++){try{msg=await applyOnce(k,vid);break}catch(e){
    /* Rules từ chối (vàng sẽ < 0 do số liệu cũ) -> đọc lại số mới và tính lại */
    if(n<3&&/Permission denied|403/i.test(e.message)){await new Promise(r=>setTimeout(r,150+Math.random()*350));continue}throw e}}
