@@ -258,7 +258,7 @@ function norm(x){const im=[x.image,x.preImage].find(s=>s)||'',b={q:x.question,im
  if(t=='single'&&x.options)return{...b,ty:'single',o:x.options,a:A[0]};
  if(t=='multiple')return{...b,ty:'multi',o:x.options,a:A};
  if(t=='list')return{...b,ty:'rows',rows:x.items.map(i=>({l:i.label,o:i.options,a:i.answer}))};
- if(t=='matching')return{...b,ty:'rows',rows:x.left.map((l,i)=>({l,o:x.right,a:x.correctMap[i]}))};
+ if(t=='matching')return{...b,ty:'rows',rows:x.left.map((l,i)=>({l:l&&typeof l=='object'?(l.label||''):l,li:l&&typeof l=='object'?(l.image||''):'',o:x.right,a:x.correctMap[i]}))};
  if(t=='classify2')return{...b,ty:'slot',items:x.items,zones:x.zones,a:x.answer};
  if(t=='classify')return{...b,ty:'cls',items:x.items,zones:x.zones,a:x.answer};
  if(t=='ordering')return{...b,ty:'ord',items:x.items,a:x.answerOrder||x.items.map((_,i)=>i)};
@@ -463,7 +463,7 @@ function showQ(q,cb,pre,use,dn){DQ=dn?{q,cb,pre,dn}:null;RCB=cb;IU=null;CB=o=>{S
  else if(ty=='ord'){q.ord=shuffle([...q.items.keys()]);if(q.ord.every((v,p)=>v==q.a[p]))q.ord.reverse();h+=`<div id="ol"></div><div id="fb"></div><button id="chk" onclick="chkOrd()" style="margin-top:6px">✔ Kiểm tra đáp án</button>`}
  else if(ty=='fill'||ty=='slot'||ty=='cls'){fillInit(q);h+=`<div id="fa"></div><div id="fb"></div><button id="chk" onclick="chkFill()" style="margin-top:6px">✔ Kiểm tra đáp án</button>`}
  else if(ty=='sel')h+=`<div class="area" style="text-align:left;line-height:2.3;white-space:pre-line">${esc(q.tpl).replace(/\{(\d+)\}/g,(m,k)=>`<select id="sf${k}"><option value="">- Chọn -</option>${q.o.map((o,j)=>`<option value="${j}">${esc(o)}</option>`).join('')}</select><b id="sm${k}"></b>`)}</div><div id="fb"></div><button id="chk" onclick="chkSel()" style="margin-top:6px">✔ Kiểm tra đáp án</button>`;
- else{if(ty=='rows')h+=q.rows.map((r,i)=>`<div class="rw qr" id="rw${i}"><span>${esc(r.l)}</span><select id="sel${i}"><option value="">- Select -</option>${r.o.map((o,j)=>`<option value="${j}">${esc(o)}</option>`).join('')}</select><b id="mk${i}" class="mk"></b></div>`).join('');
+ else{if(ty=='rows')h+=q.rows.map((r,i)=>`<div class="rw qr" id="rw${i}"><span>${r.li?imgH(r.li,'oimg'):''}${esc(r.l)}</span><select id="sel${i}"><option value="">- Select -</option>${r.o.map((o,j)=>`<option value="${j}">${esc(o)}</option>`).join('')}</select><b id="mk${i}" class="mk"></b></div>`).join('');
   else h+=q.o.map((o,i)=>`<button class="opt tg" data-i="${i}" onclick="this.classList.toggle('sel')">${ob(q,i)}</button>`).join('');
   h+=`<div id="fb"></div><button id="chk" onclick="check()" style="margin-top:6px">✔ Kiểm tra đáp án</button>`}
  modal(h);if(ty=='ord')ordDraw();if(ty=='fill'||ty=='slot'||ty=='cls')fillDraw()}
