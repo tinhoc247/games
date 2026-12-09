@@ -60,7 +60,7 @@ exports.joinRace3dRoom = onCall({ region: 'asia-southeast1' }, async (request) =
   const code = String(data.code || '');
   const name = String(data.name || '').trim().slice(0, 50);
   const teamId = String(data.teamId || '');
-  if (!/^\\d{5}$/.test(code) || !name || !['blue', 'red'].includes(teamId)) {
+  if (!/^\d{5}$/.test(code) || !name || !['blue', 'red'].includes(teamId)) {
     throw new HttpsError('invalid-argument', 'Mã phòng, tên hoặc đội chưa hợp lệ.');
   }
   const ref = db.ref(`race3d/sessions/${code}`);
@@ -83,7 +83,7 @@ exports.setRace3dRoomStatus = onCall({ region: 'asia-southeast1' }, async (reque
   }
   const code = String((request.data || {}).code || '');
   const status = String((request.data || {}).status || '');
-  if (!/^\\d{5}$/.test(code) || !['running', 'finished'].includes(status)) {
+  if (!/^\d{5}$/.test(code) || !['running', 'finished'].includes(status)) {
     throw new HttpsError('invalid-argument', 'Mã phòng hoặc trạng thái không hợp lệ.');
   }
   const ref = db.ref(`race3d/sessions/${code}`);
