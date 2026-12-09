@@ -4,8 +4,9 @@ Phần này **tách biệt** với game hiện tại dùng nhánh `race/`. Khôn
 
 ## Điều kiện dữ liệu
 
-- `race3d/sessions/<code>`: phiên có `status: "running"`; có thể chứa `teams: { "<uid>": "<teamId>" }`.
+- `race3d/sessions/<code>`: phiên có `status: "waiting" | "running" | "finished"`; chứa `questions`, `teamNames` và `teams: { "<uid>": "blue" | "red" }`. Client không được gửi đáp án đúng trong `questions`.
 - `race3d/privateAnswers/<code>/<questionIndex>`: chỉ máy chủ/giáo viên đáng tin cậy được đọc/ghi; giá trị là chỉ số đáp án đúng (số nguyên bắt đầu từ 0).
+- Callable `joinRace3dRoom` xác thực người chơi đã đăng nhập, kiểm tra mã phòng/tên/đội và gán đội ở máy chủ.
 - `race3d/answers/<code>/<uid>/<answerId>`: sự kiện do client tạo mới, ví dụ `{ "questionIndex": 0, "choiceIndex": 2 }`.
 - `race3d/scores/<code>/<uid>`: chỉ máy chủ ghi; kết quả cá nhân.
 - `race3d/teamScores/<code>/<teamId>`: chỉ máy chủ ghi; kết quả đội.
