@@ -43,7 +43,7 @@ exports.createRace3dRoom = onCall({ region: 'asia-southeast1' }, async (request)
     const result = await ref.transaction(current => {
       if (current) return; // abort if the random code already exists
       return { title, status: 'waiting', durationSeconds, createdAt: admin.database.ServerValue.TIMESTAMP,
-        questions: cleanQuestions, questionCount: cleanQuestions.length };
+        questions: cleanQuestions, questionCount: cleanQuestions.length, teamNames: { blue: 'Đội Xanh', red: 'Đội Đỏ' }, teams: {} };
     });
     if (result.committed) {
       await db.ref(`race3d/privateAnswers/${code}`).set(privateAnswers);
@@ -51,6 +51,30 @@ exports.createRace3dRoom = onCall({ region: 'asia-southeast1' }, async (request)
     }
   }
   throw new HttpsError('resource-exhausted', 'Chưa tạo được mã phòng. Thử lại.');
+});
+
+
+exports.joinRace3dRoom = onCall({ region: 'asia-southeast1' }, async (request) => {
+  if (!request.auth) throw new HttpsError('unauthenticated', 'Hãy đăng nhập trước khi vào phòng.');
+  const data = request.data || {};
+  const code = String(data.code || '');
+  const name = String(data.name || '').trim().slice(0, 50);
+  const teamId = String(data.teamId || '');
+  if (!/^\\d{5}$/.test(code) || !name || !['blue', 'red'].includes(teamId)) {
+    throw new HttpsError('invalid-argument', 'Mã phòng, tên hoặc đội chưa hợp lệ.');
+  }
+  const ref = db.ref(`race3d/sessions/${code}`);
+  const snap = await ref.get();
+  const session = snap.val();
+  if (!session || session.status === 'finished') throw new HttpsError('not-found', 'Phòng không tồn tại hoặc đã kết thúc.');
+  if (session.status === 'running' && !session.teams?.[request.auth.uid]) {
+    throw new HttpsError('failed-precondition', 'Cuộc đua đã bắt đầu, không thể tham gia muộn.');
+  }
+  await ref.child('teams').child(request.auth.uid).set(teamId);
+  await db.ref(`race3d/players/${code}/${request.auth.uid}`).update({
+    name, teamId, joinedAt: admin.database.ServerValue.TIMESTAMP
+  });
+  return { code, teamId, teamName: session.teamNames?.[teamId] || teamId };
 });
 
 exports.setRace3dRoomStatus = onCall({ region: 'asia-southeast1' }, async (request) => {
