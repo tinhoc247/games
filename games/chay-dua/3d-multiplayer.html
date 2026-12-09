@@ -24,7 +24,7 @@
 <section class="panel"><h2>🚗 Học sinh</h2><label>Mã phòng</label><input id="code" inputmode="numeric" maxlength="5" placeholder="Ví dụ: 12345"><label>Họ tên</label><input id="student" maxlength="50" placeholder="Nhập họ tên"><label>Chọn đội</label><select id="team"><option value="blue">Đội Xanh</option><option value="red">Đội Đỏ</option></select><button id="join" class="primary">Vào đường đua</button><p class="muted">Học sinh cần mã phòng do giáo viên tạo. Không cần mật khẩu.</p></section>
 </div>
 <div id="race" class="hidden">
-<div class="panel"><div class="row"><div><h2 id="roomTitle">Phòng đua</h2><div class="muted">Mã phòng: <b id="roomCode"></b> · Trạng thái: <b id="status">Đang chờ</b></div></div><div class="row" style="flex:0 1 auto"><button id="start" class="primary hidden">▶ Bắt đầu</button><button id="finish" class="warn hidden">■ Kết thúc</button><button id="leave">Rời phòng</button></div></div></div>
+<div class="panel"><div class="row"><div><h2 id="roomTitle">Phòng đua</h2><div class="muted">Mã phòng: <b id="roomCode"></b> · Trạng thái: <b id="status">Đang chờ</b></div></div><div class="row" style="flex:0 1 auto"><button id="start" class="primary hidden">▶ Bắt đầu</button><button id="finish" class="warn hidden">■ Kết thúc</button><button id="csv" class="hidden">⬇ Tải CSV</button><button id="leave">Rời phòng</button></div></div></div>
 <div class="hud"><div class="stat">⏱ <b id="time">10:00</b></div><div class="stat">🚗 Tốc độ <b id="speed">0</b></div><div class="stat">⚡ Nitro <b id="nitro">100%</b></div><div class="stat">⭐ Điểm <b id="score">0</b></div><div class="stat">✅ Đúng <b id="correct">0</b></div></div>
 <div id="game"></div><div class="controls"><button data-key="left">◀ Rẽ trái</button><button data-key="gas">▲ Tăng tốc</button><button data-key="brake">▼ Phanh</button><button data-key="right">Rẽ phải ▶</button><button data-key="nitro">⚡ Nitro</button></div>
 <div class="grid"><section class="panel"><h2>🏆 Bảng xếp hạng</h2><div id="leaderboard" class="list"></div><h3>🏅 Điểm theo đội</h3><div id="teamBoard" class="list"></div></section><section class="panel"><h2>📣 Thông báo</h2><div id="notice" class="muted">Đã sẵn sàng tham gia.</div><div id="message"></div></section></div>
@@ -65,7 +65,7 @@ async function enterRoom(teacher){
  if(!teacher && session.status==='finished') throw Error('Phòng đã kết thúc.');
  $('#setup').classList.add('hidden');$('#race').classList.remove('hidden');
  $('#roomTitle').textContent=session.title||'Chạy đua 3D';$('#roomCode').textContent=code;
- $('#start').classList.toggle('hidden',!teacher);$('#finish').classList.toggle('hidden',!teacher);
+ $('#start').classList.toggle('hidden',!teacher);$('#finish').classList.toggle('hidden',!teacher);$('#csv').classList.toggle('hidden',!teacher||session.status!=='finished');
  playerRef=db.ref('race3d/players/'+code+'/'+user.uid);
  stateRef=playerRef.child('state');scoreRef=db.ref('race3d/scores/'+code+'/'+user.uid);
  if(!teacher){await playerRef.update({name:name.slice(0,50),joinedAt:firebase.database.ServerValue.TIMESTAMP});}
@@ -74,11 +74,20 @@ async function enterRoom(teacher){
  db.ref('race3d/players/'+code).on('value',s=>{playerStates=s.val()||{};drawLeaderboard();});
  db.ref('race3d/scores/'+code).on('value',s=>{scores=s.val()||{};drawLeaderboard();if(scores[user.uid]){$('#score').textContent=scores[user.uid].points||0;$('#correct').textContent=scores[user.uid].correct||0;}});
  db.ref('race3d/teamScores/'+code).on('value',s=>{teamScores=s.val()||{};drawLeaderboard();});
- db.ref('race3d/sessions/'+code).on('value',s=>{session=s.val();if(!session)return;$('#status').textContent=session.status==='running'?'Đang đua':session.status==='finished'?'Đã kết thúc':'Đang chờ';if(session.status==='running'){running=true;$('#notice').textContent='Cuộc đua đang diễn ra! Né chướng ngại vật và trả lời câu hỏi.'}else if(session.status==='finished'){running=false;$('#notice').textContent='Cuộc đua đã kết thúc.'}});
+ db.ref('race3d/sessions/'+code).on('value',s=>{session=s.val();if(!session)return;$('#status').textContent=session.status==='running'?'Đang đua':session.status==='finished'?'Đã kết thúc':'Đang chờ';if(session.status==='running'){running=true;$('#notice').textContent='Cuộc đua đang diễn ra! Né chướng ngại vật và trả lời câu hỏi.'}else if(session.status==='finished'){running=false;$('#notice').textContent='Cuộc đua đã kết thúc. Giáo viên có thể tải bảng điểm CSV.';$('#csv').classList.toggle('hidden',!isTeacher)}});
  db.ref('race3d/results/'+code).limitToLast(1).on('child_added',s=>{const r=s.val();if(r&&r.uid===user.uid){if(r.correct){questionIndex=Math.max(questionIndex,r.questionIndex+1);correctCount++;$('#qfeedback').textContent='✅ Chính xác! +100 điểm';$('#notice').textContent='Trả lời đúng! Tiếp tục lái xe.'}else{$('#qfeedback').textContent='❌ Chưa đúng. Thử lại câu này nhé.';}currentAnswerId='';}});
  init3D(); requestAnimationFrame(loop);
  $('#start').onclick=async()=>{try{await fn.httpsCallable('setRace3dRoomStatus')({code,status:'running'})}catch(e){alert(e.message)}};
  $('#finish').onclick=async()=>{try{await fn.httpsCallable('setRace3dRoomStatus')({code,status:'finished'})}catch(e){alert(e.message)}};
+ $('#csv').onclick=exportCSV;
+}
+function exportCSV(){
+ const rows=[['Hạng','Họ tên','Đội','Điểm','Số câu đúng','Số lần trả lời','Trạng thái']];
+ const list=Object.entries(playerStates).map(([uid,p])=>({uid,name:p.name||'',team:p.teamId==='blue'?'Đội Xanh':p.teamId==='red'?'Đội Đỏ':'',score:scores[uid]||{},online:p.state?.online!==false}))
+  .sort((a,b)=>(Number(b.score.points)||0)-(Number(a.score.points)||0));
+ list.forEach((p,i)=>rows.push([i+1,p.name,p.team,p.score.points||0,p.score.correct||0,p.score.answered||0,p.online?'Đang kết nối':'Đã rời']));
+ const csv='\\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const a=document.createElement('a');a.href=url;a.download='chay-dua-3d-'+code+'.csv';a.click();URL.revokeObjectURL(url);
 }
 function drawLeaderboard(){
  const rows=Object.entries(playerStates).map(([uid,p])=>({uid,name:p.name||'Người chơi',points:(scores[uid]||{}).points||0,online:p.state?.online!==false})).sort((a,b)=>b.points-a.points);
