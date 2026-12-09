@@ -72,7 +72,8 @@ async function enterRoom(teacher){
  stateRef.onDisconnect().update({online:false});
  stateRef.set({x:0,lane:0,speed:0,distance:0,online:true,updatedAt:firebase.database.ServerValue.TIMESTAMP});
  db.ref('race3d/players/'+code).on('value',s=>{playerStates=s.val()||{};drawLeaderboard();});
- db.ref('race3d/scores/'+code).on('value',s=>{scores=s.val()||{};drawLeaderboard();if(scores[user.uid]){$('#score').textContent=scores[user.uid].points||0;$('#correct').textContent=scores[user.uid].correct||0;}});\n db.ref('race3d/teamScores/'+code).on('value',s=>{teamScores=s.val()||{};drawLeaderboard();});
+ db.ref('race3d/scores/'+code).on('value',s=>{scores=s.val()||{};drawLeaderboard();if(scores[user.uid]){$('#score').textContent=scores[user.uid].points||0;$('#correct').textContent=scores[user.uid].correct||0;}});
+ db.ref('race3d/teamScores/'+code).on('value',s=>{teamScores=s.val()||{};drawLeaderboard();});
  db.ref('race3d/sessions/'+code).on('value',s=>{session=s.val();if(!session)return;$('#status').textContent=session.status==='running'?'Đang đua':session.status==='finished'?'Đã kết thúc':'Đang chờ';if(session.status==='running'){running=true;$('#notice').textContent='Cuộc đua đang diễn ra! Né chướng ngại vật và trả lời câu hỏi.'}else if(session.status==='finished'){running=false;$('#notice').textContent='Cuộc đua đã kết thúc.'}});
  db.ref('race3d/results/'+code).limitToLast(1).on('child_added',s=>{const r=s.val();if(r&&r.uid===user.uid){if(r.correct){questionIndex=Math.max(questionIndex,r.questionIndex+1);correctCount++;$('#qfeedback').textContent='✅ Chính xác! +100 điểm';$('#notice').textContent='Trả lời đúng! Tiếp tục lái xe.'}else{$('#qfeedback').textContent='❌ Chưa đúng. Thử lại câu này nhé.';}currentAnswerId='';}});
  init3D(); requestAnimationFrame(loop);
@@ -81,7 +82,9 @@ async function enterRoom(teacher){
 }
 function drawLeaderboard(){
  const rows=Object.entries(playerStates).map(([uid,p])=>({uid,name:p.name||'Người chơi',points:(scores[uid]||{}).points||0,online:p.state?.online!==false})).sort((a,b)=>b.points-a.points);
- $('#leaderboard').innerHTML=rows.map((p,i)=>'<div>'+(i+1)+'. '+safeText(p.name)+' — <b>'+p.points+' điểm</b> '+(p.online?'🟢':'⚪')+'</div>').join('')||'Chưa có người chơi.';\n const teams=[['blue','Đội Xanh'],['red','Đội Đỏ']].map(([id,label])=>({label,points:(teamScores[id]||{}).points||0,correct:(teamScores[id]||{}).correct||0})).sort((a,b)=>b.points-a.points);\n $('#teamBoard').innerHTML=teams.map((t,i)=>'<div>'+(i+1)+'. '+t.label+' — <b>'+t.points+' điểm</b> ('+t.correct+' câu đúng)</div>').join('');
+ $('#leaderboard').innerHTML=rows.map((p,i)=>'<div>'+(i+1)+'. '+safeText(p.name)+' — <b>'+p.points+' điểm</b> '+(p.online?'🟢':'⚪')+'</div>').join('')||'Chưa có người chơi.';
+ const teams=[['blue','Đội Xanh'],['red','Đội Đỏ']].map(([id,label])=>({label,points:(teamScores[id]||{}).points||0,correct:(teamScores[id]||{}).correct||0})).sort((a,b)=>b.points-a.points);
+ $('#teamBoard').innerHTML=teams.map((t,i)=>'<div>'+(i+1)+'. '+t.label+' — <b>'+t.points+' điểm</b> ('+t.correct+' câu đúng)</div>').join('');
 }
 function init3D(){
  const mount=$('#game');scene=new THREE.Scene();scene.background=new THREE.Color(0x8bd3f7);scene.fog=new THREE.Fog(0x8bd3f7,35,150);
