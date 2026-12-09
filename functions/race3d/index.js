@@ -40,9 +40,10 @@ exports.createRace3dRoom = onCall({ region: 'asia-southeast1' }, async (request)
   for (let attempt = 0; attempt < 8; attempt++) {
     code = String(Math.floor(10000 + Math.random() * 90000));
     const ref = db.ref(`race3d/sessions/${code}`);
-    const result = await ref.transaction(current => current || {
-      title, status: 'waiting', durationSeconds, createdAt: admin.database.ServerValue.TIMESTAMP,
-      questions: cleanQuestions, questionCount: cleanQuestions.length
+    const result = await ref.transaction(current => {
+      if (current) return; // abort if the random code already exists
+      return { title, status: 'waiting', durationSeconds, createdAt: admin.database.ServerValue.TIMESTAMP,
+        questions: cleanQuestions, questionCount: cleanQuestions.length };
     });
     if (result.committed) {
       await db.ref(`race3d/privateAnswers/${code}`).set(privateAnswers);
@@ -116,11 +117,13 @@ exports.scoreRace3dAnswer = onValueCreated(
 
     const playerRef = db.ref(`race3d/scores/${code}/${uid}`);
     let awarded = false;
+    let pointAwarded = false;
     let scoreAfter = 0;
     const tx = await playerRef.transaction((current) => {
-      awarded = false; // transaction callbacks may run more than once
-      current = current || { points: 0, correct: 0, answered: 0, processed: {} };
+      awarded = false; pointAwarded = false; // transaction callbacks may run more than once
+      current = current || { points: 0, correct: 0, answered: 0, processed: {}, solvedQuestions: {} };
       current.processed = current.processed || {};
+      current.solvedQuestions = current.solvedQuestions || {};
       // Idempotency: RTDB may retry a trigger; never award the same event twice.
       if (current.processed[answerId]) {
         scoreAfter = Number(current.points) || 0;
@@ -128,9 +131,11 @@ exports.scoreRace3dAnswer = onValueCreated(
       }
       const isCorrect = answer.choiceIndex === correctIndex;
       current.answered = (Number(current.answered) || 0) + 1;
-      if (isCorrect) {
+      if (isCorrect && !current.solvedQuestions[String(answer.questionIndex)]) {
         current.points = (Number(current.points) || 0) + 100;
         current.correct = (Number(current.correct) || 0) + 1;
+        current.solvedQuestions[String(answer.questionIndex)] = true;
+        pointAwarded = true;
       }
       current.processed[answerId] = true;
       scoreAfter = Number(current.points) || 0;
@@ -156,10 +161,11 @@ exports.scoreRace3dAnswer = onValueCreated(
       await teamRef.transaction((current) => {
         current = current || { points: 0, correct: 0, answered: 0 };
         current.answered = (Number(current.answered) || 0) + 1;
-        if (answer.choiceIndex === correctIndex) {
+        if (pointAwarded) {
           current.points = (Number(current.points) || 0) + 100;
           current.correct = (Number(current.correct) || 0) + 1;
         }
+        current.answered = (Number(current.answered) || 0) + 1;
         return current;
       });
     }
