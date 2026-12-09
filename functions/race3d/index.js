@@ -3,11 +3,77 @@
 // Firebase Cloud Functions v2. This module is intentionally separate from
 // the existing race/ game. It listens only to race3d answer events.
 const { onValueCreated } = require('firebase-functions/v2/database');
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
 const logger = require('firebase-functions/logger');
 const admin = require('firebase-admin');
 
 if (!admin.apps.length) admin.initializeApp();
 const db = admin.database();
+
+const TEACHER_EMAIL = 'sparklv12026@gmail.com';
+
+exports.createRace3dRoom = onCall({ region: 'asia-southeast1' }, async (request) => {
+  if (!request.auth || request.auth.token.email !== TEACHER_EMAIL) {
+    throw new HttpsError('permission-denied', 'Chỉ tài khoản giáo viên được tạo phòng.');
+  }
+  const input = request.data || {};
+  const title = String(input.title || 'Chạy đua 3D').slice(0, 100);
+  const durationSeconds = Math.max(60, Math.min(1800, Number(input.durationSeconds) || 600));
+  const questions = input.questions;
+  if (!Array.isArray(questions) || questions.length < 1 || questions.length > 100) {
+    throw new HttpsError('invalid-argument', 'Cần từ 1 đến 100 câu hỏi.');
+  }
+  const cleanQuestions = [];
+  const privateAnswers = {};
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[i] || {};
+    const prompt = String(q.q || '').trim().slice(0, 500);
+    const choices = Array.isArray(q.a) ? q.a.map(v => String(v).slice(0, 250)).slice(0, 6) : [];
+    const correctIndex = Number(q.ok);
+    if (!prompt || choices.length < 2 || !Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= choices.length) {
+      throw new HttpsError('invalid-argument', `Câu ${i + 1} chưa hợp lệ.`);
+    }
+    cleanQuestions.push({ q: prompt, a: choices });
+    privateAnswers[i] = correctIndex;
+  }
+  let code = '';
+  for (let attempt = 0; attempt < 8; attempt++) {
+    code = String(Math.floor(10000 + Math.random() * 90000));
+    const ref = db.ref(`race3d/sessions/${code}`);
+    const result = await ref.transaction(current => current || {
+      title, status: 'waiting', durationSeconds, createdAt: admin.database.ServerValue.TIMESTAMP,
+      questions: cleanQuestions, questionCount: cleanQuestions.length
+    });
+    if (result.committed) {
+      await db.ref(`race3d/privateAnswers/${code}`).set(privateAnswers);
+      return { code, title, questionCount: cleanQuestions.length };
+    }
+  }
+  throw new HttpsError('resource-exhausted', 'Chưa tạo được mã phòng. Thử lại.');
+});
+
+exports.setRace3dRoomStatus = onCall({ region: 'asia-southeast1' }, async (request) => {
+  if (!request.auth || request.auth.token.email !== TEACHER_EMAIL) {
+    throw new HttpsError('permission-denied', 'Chỉ tài khoản giáo viên được điều khiển phòng.');
+  }
+  const code = String((request.data || {}).code || '');
+  const status = String((request.data || {}).status || '');
+  if (!/^\\d{5}$/.test(code) || !['running', 'finished'].includes(status)) {
+    throw new HttpsError('invalid-argument', 'Mã phòng hoặc trạng thái không hợp lệ.');
+  }
+  const ref = db.ref(`race3d/sessions/${code}`);
+  const snap = await ref.get();
+  if (!snap.exists()) throw new HttpsError('not-found', 'Không tìm thấy phòng.');
+  const updates = { status };
+  if (status === 'running') {
+    updates.startedAt = admin.database.ServerValue.TIMESTAMP;
+    updates.endsAt = Date.now() + Math.max(60, Number(snap.val().durationSeconds) || 600) * 1000;
+  } else {
+    updates.finishedAt = admin.database.ServerValue.TIMESTAMP;
+  }
+  await ref.update(updates);
+  return { code, status };
+});
 
 function safeKey(value) {
   return typeof value === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test(value);
