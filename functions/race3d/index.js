@@ -89,6 +89,9 @@ exports.setRace3dRoomStatus = onCall({ region: 'asia-southeast1' }, async (reque
   const ref = db.ref(`race3d/sessions/${code}`);
   const snap = await ref.get();
   if (!snap.exists()) throw new HttpsError('not-found', 'Không tìm thấy phòng.');
+  const currentStatus = snap.val().status;
+  if (status === 'running' && currentStatus !== 'waiting') throw new HttpsError('failed-precondition', 'Phòng chỉ có thể bắt đầu một lần khi đang chờ.');
+  if (status === 'finished' && currentStatus === 'finished') return { code, status };
   const updates = { status };
   if (status === 'running') {
     updates.startedAt = admin.database.ServerValue.TIMESTAMP;
