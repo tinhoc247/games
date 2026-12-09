@@ -15,10 +15,11 @@ Không đặt đáp án đúng trong `sessions` hoặc bất kỳ nhánh client 
 
 ## Cài đặt
 
-1. Tạo hoặc dùng thư mục Firebase Functions hiện có trong bản triển khai của dự án. Không ghi đè cấu hình Functions hiện có.
-2. Cài các gói tương thích với dự án: `firebase-admin`, `firebase-functions`.
-3. Gộp export `scoreRace3dAnswer` từ `index.js` vào entry point Functions hiện có, hoặc cấu hình entry point riêng. Không tạo hai dự án Functions độc lập cùng ghi đè `firebase.json`.
-4. Triển khai Functions tới dự án `minigame-70bef` sau khi xem lại quyền và billing. Ví dụ nếu đã có Firebase CLI và entry point đã được hợp nhất: `firebase deploy --only functions:scoreRace3dAnswer`.
+1. Thư mục này có `package.json` và `firebase.json` riêng để thử nghiệm theo codebase `race3d`, không đụng vào các file game hiện tại.
+2. Cài Firebase CLI và đăng nhập bằng tài khoản có quyền triển khai Functions.
+3. Chạy từ thư mục gốc repository: `firebase deploy --config functions/race3d/firebase.json --project minigame-70bef --only functions`.
+4. Lệnh trên chỉ triển khai codebase Functions `race3d`; vẫn cần xem lại quyền IAM, chi phí/billing và bảo đảm tài khoản giáo viên dùng đúng email đã cấu hình.
+5. Nếu dự án đang có Cloud Functions được cấu hình theo cách khác, hãy kiểm tra danh sách codebase trước khi triển khai; không ghi đè cấu hình triển khai đang dùng.
 
 ## Bảo mật và giới hạn cần hoàn thiện trước khi dùng thật
 
