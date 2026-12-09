@@ -25,8 +25,8 @@
 </div>
 <div id="race" class="hidden">
 <div class="panel"><div class="row"><div><h2 id="roomTitle">Phòng đua</h2><div class="muted">Mã phòng: <b id="roomCode"></b> · Trạng thái: <b id="status">Đang chờ</b></div></div><div class="row" style="flex:0 1 auto"><button id="start" class="primary hidden">▶ Bắt đầu</button><button id="finish" class="warn hidden">■ Kết thúc</button><button id="leave">Rời phòng</button></div></div></div>
-<div class="hud"><div class="stat">⏱ <b id="time">10:00</b></div><div class="stat">🚗 Tốc độ <b id="speed">0</b></div><div class="stat">⭐ Điểm <b id="score">0</b></div><div class="stat">✅ Đúng <b id="correct">0</b></div></div>
-<div id="game"></div><div class="controls"><button data-key="left">◀ Rẽ trái</button><button data-key="gas">▲ Tăng tốc</button><button data-key="brake">▼ Phanh</button><button data-key="right">Rẽ phải ▶</button></div>
+<div class="hud"><div class="stat">⏱ <b id="time">10:00</b></div><div class="stat">🚗 Tốc độ <b id="speed">0</b></div><div class="stat">⚡ Nitro <b id="nitro">100%</b></div><div class="stat">⭐ Điểm <b id="score">0</b></div><div class="stat">✅ Đúng <b id="correct">0</b></div></div>
+<div id="game"></div><div class="controls"><button data-key="left">◀ Rẽ trái</button><button data-key="gas">▲ Tăng tốc</button><button data-key="brake">▼ Phanh</button><button data-key="right">Rẽ phải ▶</button><button data-key="nitro">⚡ Nitro</button></div>
 <div class="grid"><section class="panel"><h2>🏆 Bảng xếp hạng</h2><div id="leaderboard" class="list"></div><h3>🏅 Điểm theo đội</h3><div id="teamBoard" class="list"></div></section><section class="panel"><h2>📣 Thông báo</h2><div id="notice" class="muted">Đã sẵn sàng tham gia.</div><div id="message"></div></section></div>
 </div>
 </main>
@@ -39,7 +39,7 @@ const auth=firebase.auth(), db=firebase.database(), fn=firebase.app().functions(
 const $=s=>document.querySelector(s);
 let user=null, isTeacher=false, code='', name='', session=null, playerRef=null, stateRef=null, scoreRef=null;
 let playerStates={}, scores={}, teamScores={}, questionIndex=0, questionOpen=false, currentAnswerId='', correctCount=0;
-let scene,camera,renderer,car,roadLines=[],remoteCars={}, lastFrame=0, speed=0, x=0, distance=0, running=false, keys={left:false,right:false,gas:false,brake:false};
+let scene,camera,renderer,car,roadLines=[],obstacles=[],remoteCars={}, lastFrame=0, speed=0, x=0, distance=0, nitro=100, running=false, keys={left:false,right:false,gas:false,brake:false,nitro:false};
 const colors=[0x17c7e8,0xff5c72,0xffd166,0x9b8cff,0x68d391,0xffa45b];
 function msg(t){$('#message').textContent=t}
 function safeText(v){return String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
@@ -113,7 +113,7 @@ function syncRemote(){
   const s=p.state;remoteCars[uid].position.x=Number(s.x)||0;remoteCars[uid].position.z=3-(Number(s.distance)||0)%120;remoteCars[uid].visible=s.online!==false;
  }
 }
-let lastSync=0,lastQuestionAt=0;
+let lastSync=0;
 function loop(t){
  requestAnimationFrame(loop);if(!renderer)return;
  const dt=Math.min((t-lastFrame)/1000||0,.05);lastFrame=t;
@@ -122,12 +122,12 @@ function loop(t){
   if(keys.brake)speed=Math.max(0,speed-28*dt);
   if(keys.left)x-=dt*(3+speed*.09);if(keys.right)x+=dt*(3+speed*.09);x=Math.max(-4.5,Math.min(4.5,x));
   distance+=speed*dt;car.position.x=x;
-  roadLines.forEach(l=>{l.position.z+=speed*dt;if(l.position.z>12)l.position.z-=240});
+  roadLines.forEach(l=>{l.position.z+=speed*dt;if(l.position.z>12)l.position.z-=240});\n  obstacles.forEach(o=>{o.position.z+=speed*dt;if(o.position.z>5){o.position.z=-180-Math.random()*35;o.position.x=Math.random()*7-3.5;}else if(!questionOpen&&Math.abs(o.position.z-3)<1.6&&Math.abs(o.position.x-x)<1.25){o.position.z=-180-Math.random()*25;showQuestion();}});
   if(t-lastSync>200){lastSync=t;stateRef.update({x,lane:Math.round(x/2),speed:Math.round(speed),distance:Math.round(distance),online:true,updatedAt:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});}
   if(t-lastQuestionAt>18000&&session?.questions?.length){lastQuestionAt=t;showQuestion();}
  }
  syncRemote();camera.position.x+=(x*.35-camera.position.x)*.06;camera.lookAt(x*.35,0,-5);renderer.render(scene,camera);
- $('#speed').textContent=Math.round(speed);
+ $('#speed').textContent=Math.round(speed);$('#nitro').textContent=Math.round(nitro)+'%';
  if(session?.endsAt&&session.status==='running'){
   const left=Math.max(0,Math.ceil((session.endsAt-Date.now())/1000));$('#time').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
   if(left===0&&isTeacher)fn.httpsCallable('setRace3dRoomStatus')({code,status:'finished'}).catch(()=>{});
@@ -156,8 +156,8 @@ document.querySelectorAll('[data-key]').forEach(b=>{
  const k=b.dataset.key,down=e=>{e.preventDefault();keys[k]=true},up=e=>{e.preventDefault();keys[k]=false};
  b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);
 });
-addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','a','d','w','s'].includes(e.key))e.preventDefault();if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if(['ArrowUp','w','W'].includes(e.key))keys.gas=true;if(['ArrowDown','s','S'].includes(e.key))keys.brake=true;});
-addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false;if(['ArrowUp','w','W'].includes(e.key))keys.gas=false;if(['ArrowDown','s','S'].includes(e.key))keys.brake=false;});
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','a','d','w','s'].includes(e.key))e.preventDefault();if(e.code==='Space')keys.nitro=true;if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if(['ArrowUp','w','W'].includes(e.key))keys.gas=true;if(['ArrowDown','s','S'].includes(e.key))keys.brake=true;});
+addEventListener('keyup',e=>{if(e.code==='Space')keys.nitro=false;if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false;if(['ArrowUp','w','W'].includes(e.key))keys.gas=false;if(['ArrowDown','s','S'].includes(e.key))keys.brake=false;});
 function resize(){if(!renderer)return;const m=$('#game');camera.aspect=m.clientWidth/m.clientHeight;camera.updateProjectionMatrix();renderer.setSize(m.clientWidth,m.clientHeight)}
 })();
 </script></body></html>
