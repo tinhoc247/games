@@ -51,7 +51,8 @@ exports.scoreRace3dAnswer = onValueCreated(
     const playerRef = db.ref(`race3d/scores/${code}/${uid}`);
     let awarded = false;
     let scoreAfter = 0;
-    await playerRef.transaction((current) => {
+    const tx = await playerRef.transaction((current) => {
+      awarded = false; // transaction callbacks may run more than once
       current = current || { points: 0, correct: 0, answered: 0, processed: {} };
       current.processed = current.processed || {};
       // Idempotency: RTDB may retry a trigger; never award the same event twice.
@@ -71,7 +72,8 @@ exports.scoreRace3dAnswer = onValueCreated(
       return current;
     });
 
-    if (!awarded) return;
+    if (!tx.committed || !awarded) return;
+    scoreAfter = Number(tx.snapshot.val()?.points) || scoreAfter;
 
     // Public, server-written result event. Clients must not write scores/results.
     await db.ref(`race3d/results/${code}/${answerId}`).set({
