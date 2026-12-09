@@ -95,6 +95,7 @@ function init3D(){
  const grass=new THREE.Mesh(new THREE.PlaneGeometry(220,260),mat(0x39804d));grass.rotation.x=-Math.PI/2;grass.position.y=-.1;scene.add(grass);
  const road=new THREE.Mesh(new THREE.PlaneGeometry(12,260),mat(0x343b46));road.rotation.x=-Math.PI/2;road.position.set(0,-.04,-80);scene.add(road);
  for(let z=10;z>-220;z-=8){const line=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,3),mat(0xf7e9a0));line.position.set(0,.01,z);scene.add(line);roadLines.push(line)}
+ for(let z=-22;z>-190;z-=24+Math.random()*14){const o=new THREE.Mesh(new THREE.BoxGeometry(1,.8,.9),mat(0xf05a52));o.position.set(Math.random()*7-3.5,.4,z);scene.add(o);obstacles.push(o)}
  car=makeCar(colors[hash(user.uid)%colors.length]);car.position.set(0,0,3);scene.add(car);
  addEventListener('resize',resize);
 }
@@ -120,11 +121,13 @@ function loop(t){
  if(running&&!questionOpen){
   if(keys.gas)speed=Math.min(34,speed+20*dt);else speed=Math.max(8,speed-5*dt);
   if(keys.brake)speed=Math.max(0,speed-28*dt);
+  if(keys.nitro&&nitro>0){speed=Math.min(48,speed+30*dt);nitro=Math.max(0,nitro-22*dt)}else nitro=Math.min(100,nitro+4*dt);
   if(keys.left)x-=dt*(3+speed*.09);if(keys.right)x+=dt*(3+speed*.09);x=Math.max(-4.5,Math.min(4.5,x));
   distance+=speed*dt;car.position.x=x;
-  roadLines.forEach(l=>{l.position.z+=speed*dt;if(l.position.z>12)l.position.z-=240});\n  obstacles.forEach(o=>{o.position.z+=speed*dt;if(o.position.z>5){o.position.z=-180-Math.random()*35;o.position.x=Math.random()*7-3.5;}else if(!questionOpen&&Math.abs(o.position.z-3)<1.6&&Math.abs(o.position.x-x)<1.25){o.position.z=-180-Math.random()*25;showQuestion();}});
+  roadLines.forEach(l=>{l.position.z+=speed*dt;if(l.position.z>12)l.position.z-=240});
+  obstacles.forEach(o=>{o.position.z+=speed*dt;if(o.position.z>5){o.position.z=-180-Math.random()*35;o.position.x=Math.random()*7-3.5;}else if(!questionOpen&&Math.abs(o.position.z-3)<1.6&&Math.abs(o.position.x-x)<1.25){o.position.z=-180-Math.random()*25;showQuestion();}});
+  obstacles.forEach(o=>{o.position.z+=speed*dt;if(o.position.z>5){o.position.z=-180-Math.random()*35;o.position.x=Math.random()*7-3.5;}else if(!questionOpen&&Math.abs(o.position.z-3)<1.6&&Math.abs(o.position.x-x)<1.25){o.position.z=-180-Math.random()*25;showQuestion();}});
   if(t-lastSync>200){lastSync=t;stateRef.update({x,lane:Math.round(x/2),speed:Math.round(speed),distance:Math.round(distance),online:true,updatedAt:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});}
-  if(t-lastQuestionAt>18000&&session?.questions?.length){lastQuestionAt=t;showQuestion();}
  }
  syncRemote();camera.position.x+=(x*.35-camera.position.x)*.06;camera.lookAt(x*.35,0,-5);renderer.render(scene,camera);
  $('#speed').textContent=Math.round(speed);$('#nitro').textContent=Math.round(nitro)+'%';
@@ -135,7 +138,8 @@ function loop(t){
 }
 function showQuestion(){
  const qs=session?.questions||[];if(!qs.length)return;
- const idx=questionIndex%qs.length,q=qs[idx];questionOpen=true;speed=0;
+ if(questionIndex>=qs.length){$('#notice').textContent='🏁 Bạn đã hoàn thành tất cả câu hỏi! Hãy tiếp tục chạy đến khi giáo viên kết thúc.';return;}
+ const idx=questionIndex,q=qs[idx];questionOpen=true;speed=0;
  $('#qtitle').textContent=q.q;$('#qfeedback').textContent='';
  $('#answers').innerHTML='';
  q.a.forEach((choice,i)=>{const b=document.createElement('button');b.textContent=String.fromCharCode(65+i)+'. '+choice;b.onclick=()=>sendAnswer(idx,i);$('#answers').appendChild(b)});
@@ -156,7 +160,7 @@ document.querySelectorAll('[data-key]').forEach(b=>{
  const k=b.dataset.key,down=e=>{e.preventDefault();keys[k]=true},up=e=>{e.preventDefault();keys[k]=false};
  b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);
 });
-addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','a','d','w','s'].includes(e.key))e.preventDefault();if(e.code==='Space')keys.nitro=true;if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if(['ArrowUp','w','W'].includes(e.key))keys.gas=true;if(['ArrowDown','s','S'].includes(e.key))keys.brake=true;});
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','a','d','w','s'].includes(e.key))e.preventDefault();if(e.code==='Space')keys.nitro=true;if(e.code==='Space')keys.nitro=true;if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if(['ArrowUp','w','W'].includes(e.key))keys.gas=true;if(['ArrowDown','s','S'].includes(e.key))keys.brake=true;});
 addEventListener('keyup',e=>{if(e.code==='Space')keys.nitro=false;if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false;if(['ArrowUp','w','W'].includes(e.key))keys.gas=false;if(['ArrowDown','s','S'].includes(e.key))keys.brake=false;});
 function resize(){if(!renderer)return;const m=$('#game');camera.aspect=m.clientWidth/m.clientHeight;camera.updateProjectionMatrix();renderer.setSize(m.clientWidth,m.clientHeight)}
 })();
