@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chạy đua 3D — phòng trực tuyến</title>
+<style>
+:root{color-scheme:dark;--bg:#07111e;--panel:#101b2c;--line:#ffffff24;--cyan:#55e6ff;--gold:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f4f8ff;font:16px system-ui,Segoe UI,sans-serif}button,input,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:#17435a;color:white}button:disabled{opacity:.45;cursor:not-allowed}input,textarea{width:100%;padding:11px;border:1px solid #ffffff30;border-radius:10px;background:#091525;color:white}label{display:block;margin:10px 0 5px}.wrap{max-width:980px;margin:auto;padding:18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}h1,h2{margin:0 0 12px}small,.muted{color:#adc0d8}.hidden{display:none!important}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.primary{background:#087e95}.warn{background:#67420c}#game{height:48vh;min-height:300px;border-radius:16px;overflow:hidden;background:#80c9ee;position:relative}#game canvas{display:block;width:100%;height:100%}.hud{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.stat{background:#101b2c;border:1px solid var(--line);padding:9px 12px;border-radius:12px}.stat b{color:var(--cyan)}#questionBox{position:fixed;inset:0;background:#020817d9;display:flex;align-items:center;justify-content:center;padding:16px;z-index:5}.qcard{max-width:560px;width:100%;background:#101b2c;border:1px solid var(--line);padding:22px;border-radius:18px}.answers{display:grid;gap:8px;margin-top:15px}.answers button{text-align:left;background:#1b2b43}.answers button:hover{border-color:var(--cyan)}#message{white-space:pre-wrap;margin-top:10px;color:#ffd166}.controls{display:flex;gap:8px;justify-content:center;margin:12px 0}.controls button{min-width:60px;touch-action:none}.list{max-height:200px;overflow:auto}.list div{padding:7px;border-bottom:1px solid var(--line)}@media(max-width:600px){.wrap{padding:10px}#game{height:42vh;min-height:260px}.panel{padding:13px}}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body><main class="wrap">
+<h1>🏁 Chạy đua 3D trực tuyến</h1><p class="muted">Bản tích hợp thử nghiệm riêng — không thay đổi game Chạy đua hiện tại.</p>
+<div id="setup" class="grid">
+<section class="panel"><h2>👩‍🏫 Giáo viên</h2><label>Email giáo viên</label><input id="email" type="email" value="sparklv12026@gmail.com"><label>Mật khẩu Firebase</label><input id="password" type="password" autocomplete="current-password"><label>Tên cuộc đua</label><input id="title" value="Chạy đua 3D - Ôn tập"><label>Thời lượng (giây)</label><input id="duration" type="number" min="60" max="1800" value="600"><label>Bộ câu hỏi dạng JSON</label><textarea id="questions" rows="8">[
+ {"q":"Thiết bị nào dùng để nhập văn bản?","a":["Bàn phím","Màn hình","Loa","Máy chiếu"],"ok":0},
+ {"q":"Mật khẩu an toàn nên có đặc điểm nào?","a":["Dễ đoán","Chỉ có tên mình","Kết hợp nhiều loại ký tự","Dùng 123456"],"ok":2},
+ {"q":"CPU là gì?","a":["Bộ xử lý trung tâm","Bộ nhớ ngoài","Màn hình","Bàn phím"],"ok":0}
+]</textarea><button id="create" class="primary">Đăng nhập và tạo phòng</button><p class="muted">Mỗi câu cần có q (nội dung), a (mảng đáp án), ok (vị trí đáp án đúng bắt đầu từ 0).</p></section>
+<section class="panel"><h2>🚗 Học sinh</h2><label>Mã phòng</label><input id="code" inputmode="numeric" maxlength="5" placeholder="Ví dụ: 12345"><label>Họ tên</label><input id="student" maxlength="50" placeholder="Nhập họ tên"><button id="join" class="primary">Vào đường đua</button><p class="muted">Học sinh cần mã phòng do giáo viên tạo. Không cần mật khẩu.</p></section>
+</div>
+<div id="race" class="hidden">
+<div class="panel"><div class="row"><div><h2 id="roomTitle">Phòng đua</h2><div class="muted">Mã phòng: <b id="roomCode"></b> · Trạng thái: <b id="status">Đang chờ</b></div></div><div class="row" style="flex:0 1 auto"><button id="start" class="primary hidden">▶ Bắt đầu</button><button id="finish" class="warn hidden">■ Kết thúc</button><button id="leave">Rời phòng</button></div></div></div>
+<div class="hud"><div class="stat">⏱ <b id="time">10:00</b></div><div class="stat">🚗 Tốc độ <b id="speed">0</b></div><div class="stat">⭐ Điểm <b id="score">0</b></div><div class="stat">✅ Đúng <b id="correct">0</b></div></div>
+<div id="game"></div><div class="controls"><button data-key="left">◀ Rẽ trái</button><button data-key="gas">▲ Tăng tốc</button><button data-key="brake">▼ Phanh</button><button data-key="right">Rẽ phải ▶</button></div>
+<div class="grid"><section class="panel"><h2>🏆 Bảng xếp hạng</h2><div id="leaderboard" class="list"></div></section><section class="panel"><h2>📣 Thông báo</h2><div id="notice" class="muted">Đã sẵn sàng tham gia.</div><div id="message"></div></section></div>
+</div>
+</main>
+<div id="questionBox" class="hidden"><div class="qcard"><div class="muted">CÂU HỎI TRÊN ĐƯỜNG ĐUA</div><h2 id="qtitle"></h2><div id="answers" class="answers"></div><p id="qfeedback"></p><button id="closeQuestion">Đóng</button></div></div>
+<script>
+(() => {
+const cfg={apiKey:'AIzaSyD3hT273CawvQGlKMSHNbvhKzlqh9V_F2k',authDomain:'minigame-70bef.firebaseapp.com',databaseURL:'https://minigame-70bef-default-rtdb.asia-southeast1.firebasedatabase.app',projectId:'minigame-70bef',appId:'1:000000000000:web:race3d'};
+firebase.initializeApp(cfg);
+const auth=firebase.auth(), db=firebase.database(), fn=firebase.app().functions('asia-southeast1');
+const $=s=>document.querySelector(s);
+let user=null, isTeacher=false, code='', name='', session=null, playerRef=null, stateRef=null, scoreRef=null;
+let playerStates={}, scores={}, questionIndex=0, questionOpen=false, currentAnswerId='', correctCount=0;
+let scene,camera,renderer,car,roadLines=[],remoteCars={}, lastFrame=0, speed=0, x=0, distance=0, running=false, keys={left:false,right:false,gas:false,brake:false};
+const colors=[0x17c7e8,0xff5c72,0xffd166,0x9b8cff,0x68d391,0xffa45b];
+function msg(t){$('#message').textContent=t}
+function safeText(v){return String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function loginTeacher(){await auth.signInWithEmailAndPassword($('#email').value.trim(),$('#password').value);user=auth.currentUser;isTeacher=true}
+async function createRoom(){
+ try{
+  $('#create').disabled=true; await loginTeacher();
+  const questions=JSON.parse($('#questions').value);
+  const result=await fn.httpsCallable('createRace3dRoom')({title:$('#title').value,durationSeconds:Number($('#duration').value),questions});
+  code=result.data.code; name='Giáo viên'; await enterRoom(true);
+ }catch(e){alert('Không tạo được phòng: '+(e.message||e))}finally{$('#create').disabled=false}
+}
+async function joinRoom(){
+ try{
+  code=$('#code').value.trim(); name=$('#student').value.trim();
+  if(!/^\d{5}$/.test(code)||!name) throw Error('Nhập mã phòng 5 số và họ tên.');
+  await auth.signInAnonymously(); user=auth.currentUser; isTeacher=false; await enterRoom(false);
+ }catch(e){alert('Không vào được phòng: '+(e.message||e))}
+}
+async function enterRoom(teacher){
+ const snap=await db.ref('race3d/sessions/'+code).once('value'); session=snap.val();
+ if(!session) throw Error('Không tìm thấy phòng. Kiểm tra mã phòng.');
+ if(!teacher && session.status==='finished') throw Error('Phòng đã kết thúc.');
+ $('#setup').classList.add('hidden');$('#race').classList.remove('hidden');
+ $('#roomTitle').textContent=session.title||'Chạy đua 3D';$('#roomCode').textContent=code;
+ $('#start').classList.toggle('hidden',!teacher);$('#finish').classList.toggle('hidden',!teacher);
+ playerRef=db.ref('race3d/players/'+code+'/'+user.uid);
+ stateRef=playerRef.child('state');scoreRef=db.ref('race3d/scores/'+code+'/'+user.uid);
+ if(!teacher){await playerRef.update({name:name.slice(0,50),joinedAt:firebase.database.ServerValue.TIMESTAMP});}
+ stateRef.onDisconnect().update({online:false});
+ stateRef.set({x:0,lane:0,speed:0,distance:0,online:true,updatedAt:firebase.database.ServerValue.TIMESTAMP});
+ db.ref('race3d/players/'+code).on('value',s=>{playerStates=s.val()||{};drawLeaderboard();});
+ db.ref('race3d/scores/'+code).on('value',s=>{scores=s.val()||{};drawLeaderboard();if(scores[user.uid]){$('#score').textContent=scores[user.uid].points||0;$('#correct').textContent=scores[user.uid].correct||0;}});
+ db.ref('race3d/sessions/'+code).on('value',s=>{session=s.val();if(!session)return;$('#status').textContent=session.status==='running'?'Đang đua':session.status==='finished'?'Đã kết thúc':'Đang chờ';if(session.status==='running'){running=true;$('#notice').textContent='Cuộc đua đang diễn ra! Né chướng ngại vật và trả lời câu hỏi.'}else if(session.status==='finished'){running=false;$('#notice').textContent='Cuộc đua đã kết thúc.'}});
+ db.ref('race3d/results/'+code).limitToLast(1).on('child_added',s=>{const r=s.val();if(r&&r.uid===user.uid){if(r.correct){questionIndex=Math.max(questionIndex,r.questionIndex+1);correctCount++;$('#qfeedback').textContent='✅ Chính xác! +100 điểm';$('#notice').textContent='Trả lời đúng! Tiếp tục lái xe.'}else{$('#qfeedback').textContent='❌ Chưa đúng. Thử lại câu này nhé.';}currentAnswerId='';}});
+ init3D(); requestAnimationFrame(loop);
+ $('#start').onclick=async()=>{try{await fn.httpsCallable('setRace3dRoomStatus')({code,status:'running'})}catch(e){alert(e.message)}};
+ $('#finish').onclick=async()=>{try{await fn.httpsCallable('setRace3dRoomStatus')({code,status:'finished'})}catch(e){alert(e.message)}};
+}
+function drawLeaderboard(){
+ const rows=Object.entries(playerStates).map(([uid,p])=>({uid,name:p.name||'Người chơi',points:(scores[uid]||{}).points||0,online:p.state?.online!==false})).sort((a,b)=>b.points-a.points);
+ $('#leaderboard').innerHTML=rows.map((p,i)=>'<div>'+(i+1)+'. '+safeText(p.name)+' — <b>'+p.points+' điểm</b> '+(p.online?'🟢':'⚪')+'</div>').join('')||'Chưa có người chơi.';
+}
+function init3D(){
+ const mount=$('#game');scene=new THREE.Scene();scene.background=new THREE.Color(0x8bd3f7);scene.fog=new THREE.Fog(0x8bd3f7,35,150);
+ camera=new THREE.PerspectiveCamera(65,mount.clientWidth/mount.clientHeight,.1,250);camera.position.set(0,5,10);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(mount.clientWidth,mount.clientHeight);mount.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xeaf8ff,0x37536b,2));const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(-5,14,9);scene.add(sun);
+ const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.75});
+ const grass=new THREE.Mesh(new THREE.PlaneGeometry(220,260),mat(0x39804d));grass.rotation.x=-Math.PI/2;grass.position.y=-.1;scene.add(grass);
+ const road=new THREE.Mesh(new THREE.PlaneGeometry(12,260),mat(0x343b46));road.rotation.x=-Math.PI/2;road.position.set(0,-.04,-80);scene.add(road);
+ for(let z=10;z>-220;z-=8){const line=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,3),mat(0xf7e9a0));line.position.set(0,.01,z);scene.add(line);roadLines.push(line)}
+ car=makeCar(colors[hash(user.uid)%colors.length]);car.position.set(0,0,3);scene.add(car);
+ addEventListener('resize',resize);
+}
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)}
+function makeCar(color){
+ const g=new THREE.Group(),m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.4});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(1.4,.45,2.3),m(color));body.position.y=.6;g.add(body);
+ const cab=new THREE.Mesh(new THREE.BoxGeometry(.95,.42,1),m(0x17324b));cab.position.set(0,.98,-.1);g.add(cab);
+ for(const a of [-.78,.78])for(const z of [-.7,.7]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.24,.24,.15,12),m(0x10151b));w.rotation.z=Math.PI/2;w.position.set(a,.32,z);g.add(w)}
+ return g;
+}
+function syncRemote(){
+ for(const [uid,p] of Object.entries(playerStates)){
+  if(uid===user.uid||!p.state)continue;
+  if(!remoteCars[uid]){remoteCars[uid]=makeCar(colors[hash(uid)%colors.length]);scene.add(remoteCars[uid]);}
+  const s=p.state;remoteCars[uid].position.x=Number(s.x)||0;remoteCars[uid].position.z=3-(Number(s.distance)||0)%120;remoteCars[uid].visible=s.online!==false;
+ }
+}
+let lastSync=0,lastQuestionAt=0;
+function loop(t){
+ requestAnimationFrame(loop);if(!renderer)return;
+ const dt=Math.min((t-lastFrame)/1000||0,.05);lastFrame=t;
+ if(running&&!questionOpen){
+  if(keys.gas)speed=Math.min(34,speed+20*dt);else speed=Math.max(8,speed-5*dt);
+  if(keys.brake)speed=Math.max(0,speed-28*dt);
+  if(keys.left)x-=dt*(3+speed*.09);if(keys.right)x+=dt*(3+speed*.09);x=Math.max(-4.5,Math.min(4.5,x));
+  distance+=speed*dt;car.position.x=x;
+  roadLines.forEach(l=>{l.position.z+=speed*dt;if(l.position.z>12)l.position.z-=240});
+  if(t-lastSync>200){lastSync=t;stateRef.update({x,lane:Math.round(x/2),speed:Math.round(speed),distance:Math.round(distance),online:true,updatedAt:firebase.database.ServerValue.TIMESTAMP}).catch(()=>{});}
+  if(t-lastQuestionAt>18000&&session?.questions?.length){lastQuestionAt=t;showQuestion();}
+ }
+ syncRemote();camera.position.x+=(x*.35-camera.position.x)*.06;camera.lookAt(x*.35,0,-5);renderer.render(scene,camera);
+ $('#speed').textContent=Math.round(speed);
+ if(session?.endsAt&&session.status==='running'){
+  const left=Math.max(0,Math.ceil((session.endsAt-Date.now())/1000));$('#time').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+  if(left===0&&isTeacher)fn.httpsCallable('setRace3dRoomStatus')({code,status:'finished'}).catch(()=>{});
+ }
+}
+function showQuestion(){
+ const qs=session?.questions||[];if(!qs.length)return;
+ const idx=questionIndex%qs.length,q=qs[idx];questionOpen=true;speed=0;
+ $('#qtitle').textContent=q.q;$('#qfeedback').textContent='';
+ $('#answers').innerHTML='';
+ q.a.forEach((choice,i)=>{const b=document.createElement('button');b.textContent=String.fromCharCode(65+i)+'. '+choice;b.onclick=()=>sendAnswer(idx,i);$('#answers').appendChild(b)});
+ $('#questionBox').classList.remove('hidden');
+}
+async function sendAnswer(qi,ci){
+ if(currentAnswerId)return;
+ try{
+  const ref=db.ref('race3d/answers/'+code+'/'+user.uid).push();currentAnswerId=ref.key;
+  await ref.set({questionIndex:qi,choiceIndex:ci,createdAt:firebase.database.ServerValue.TIMESTAMP});
+  $('#qfeedback').textContent='Đã gửi đáp án…';
+ }catch(e){currentAnswerId='';$('#qfeedback').textContent='Lỗi gửi đáp án: '+e.message}
+}
+$('#closeQuestion').onclick=()=>{$('#questionBox').classList.add('hidden');questionOpen=false};
+$('#create').onclick=createRoom;$('#join').onclick=joinRoom;
+$('#leave').onclick=()=>location.reload();
+document.querySelectorAll('[data-key]').forEach(b=>{
+ const k=b.dataset.key,down=e=>{e.preventDefault();keys[k]=true},up=e=>{e.preventDefault();keys[k]=false};
+ b.addEventListener('pointerdown',down);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up);
+});
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' ','a','d','w','s'].includes(e.key))e.preventDefault();if(['ArrowLeft','a','A'].includes(e.key))keys.left=true;if(['ArrowRight','d','D'].includes(e.key))keys.right=true;if(['ArrowUp','w','W'].includes(e.key))keys.gas=true;if(['ArrowDown','s','S'].includes(e.key))keys.brake=true;});
+addEventListener('keyup',e=>{if(['ArrowLeft','a','A'].includes(e.key))keys.left=false;if(['ArrowRight','d','D'].includes(e.key))keys.right=false;if(['ArrowUp','w','W'].includes(e.key))keys.gas=false;if(['ArrowDown','s','S'].includes(e.key))keys.brake=false;});
+function resize(){if(!renderer)return;const m=$('#game');camera.aspect=m.clientWidth/m.clientHeight;camera.updateProjectionMatrix();renderer.setSize(m.clientWidth,m.clientHeight)}
+})();
+</script></body></html>
