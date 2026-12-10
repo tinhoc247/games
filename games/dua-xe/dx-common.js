@@ -67,13 +67,20 @@ const DX = {
     r.forEach(x => { x.avg = x.n ? Math.round(x.sum / x.n) : 0; x.acc = x.tot ? Math.round(x.ok * 100 / x.tot) : 0; });
     return r.filter(x => x.n).sort((a, b) => b.avg - a.avg || b.sum - a.sum);
   },
-  /* thứ hạng xe theo quãng đường (dùng khi đang đua): đã về đích xếp trên theo mốc về đích */
+  /* tổng điểm LIVE của từng xe (cùng công thức với totals): điểm đua + thưởng về đích + thử thách cuối */
+  liveTotals(LV) {
+    const fb_ = DX.finBonus(LV), T = {};
+    Object.keys(LV).forEach(id => { const v = LV[id]; if (v) T[id] = (v.sc | 0) + (fb_[id] | 0) + (v.fs | 0); });
+    return T;
+  },
+  /* xếp hạng khi đang đua — CÙNG QUY TẮC với bảng kết quả (rank): tổng điểm, rồi mốc về đích, rồi tên;
+     (nếu chưa có tên thì xét quãng đường) → bảng trực tiếp, hạng trên màn hình học sinh và bảng kết quả luôn đồng nhất */
   liveRank(LV) {
-    return Object.keys(LV).filter(k => LV[k]).sort((a, b) => {
+    const T = DX.liveTotals(LV);
+    return Object.keys(T).sort((a, b) => {
       const A = LV[a], B = LV[b];
-      if ((A.fin > 0) !== (B.fin > 0)) return A.fin > 0 ? -1 : 1;
-      if (A.fin > 0 && B.fin > 0) return A.fin - B.fin;
-      return B.s - A.s;
+      return T[b] - T[a] || ((A.fin > 0 ? A.fin : 9e15) - (B.fin > 0 ? B.fin : 9e15)) || ((B.s | 0) - (A.s | 0)) ||
+        String(A.name || a).localeCompare(String(B.name || b));
     });
   },
   mmss(sec) { sec = Math.max(0, Math.ceil(sec)); return String(sec / 60 | 0).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); },

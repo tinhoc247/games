@@ -1,7 +1,10 @@
 /* Phiên bản hệ thống. Mỗi lần điều chỉnh / vá lỗi: tăng số ở HUB_VERSION và thêm 1 dòng lên ĐẦU HUB_CHANGELOG.
    Quy ước: sửa lỗi nhỏ → v1.1, v1.2…; thay đổi lớn → v2.0. */
-window.HUB_VERSION = '1.23';
+window.HUB_VERSION = '1.26';
 window.HUB_CHANGELOG = [
+  ['1.26', '10/12/2026', 'Đua xe 3D: BỎ lái thử ở phòng chờ — phòng chờ/đếm ngược không điều khiển được xe (khóa phím, ẩn nút cảm ứng, bỏ nút "Lái thử ngay"); xe chỉ chạy được sau khi giáo viên bấm Bắt đầu và đếm ngược xong.'],
+  ['1.25', '10/12/2026', 'Đua xe 3D: vá lỗi công bằng — học sinh lái thử ở phòng chờ mà máy nhận lệnh bắt đầu trễ (sau khi đã hết đếm ngược) trước đây giữ nguyên quãng đường lái thử khi vào đua; nay luôn quay về vạch xuất phát. (Lái thử ở phòng chờ vẫn là tính năng có chủ ý.)'],
+  ['1.24', '10/12/2026', 'Đua xe 3D: bảng xếp hạng ĐỒNG NHẤT — bảng đua trực tiếp (giáo viên), hạng hiển thị khi đang đua (học sinh) và bảng kết quả cuối đều xếp theo cùng một quy tắc: tổng điểm (điểm đua + thưởng về đích + thử thách cuối), bằng điểm thì ai về đích trước xếp trên, rồi theo tên. Trước đây lúc đua xếp theo quãng đường nên số điểm bên phải nhìn lộn xộn. Thanh xanh vẫn là tiến độ trên đường.'],
   ['1.23', '10/12/2026', 'Tất cả game: cửa sổ câu hỏi gọn lại, vừa khung hình, hạn chế phải cuộn — chữ và khoảng cách co theo chiều cao màn hình, nút Kiểm tra/Tiếp tục luôn dính đáy. Dùng chung 1 file games/qfit.css (Đua xe, Chạy đua, Tank war, Đội vàng, Bảo vệ, Kho báu, kể cả trang admin có hộp câu hỏi).'],
   ['1.22', '10/12/2026', 'Tất cả game (trang học sinh): hiện 🔑 mã game ngay trên thanh trạng thái khi đang chơi — Đua xe 3D (bảng góc trên trái), Chạy đua, Tank war, Đội vàng, Bảo vệ vương quốc (thanh đầu); Kho báu hiện nhãn nhỏ ở giữa mép trên khi chơi online. Giúp học sinh bị văng/mất kết nối biết mã để vào lại.'],
   ['1.21', '10/12/2026', 'Đua xe 3D (trang giáo viên): thêm nút 🚪 Thoát ở thanh trên cùng, bấm để về dashboard chung (nếu cuộc đua đang diễn ra sẽ hỏi xác nhận; cuộc đua vẫn tiếp tục chạy, có thể vào lại sau).'],

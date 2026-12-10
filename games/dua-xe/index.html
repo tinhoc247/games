@@ -183,22 +183,18 @@
     if (phase === 'lobby' || phase === 'entry' || phase === 'count') return startRace(true);
   }
   function lobby() { phase = 'lobby'; document.body.className = 'game lobby'; drawLobby(true); }
-  let lobMin = false;
   function drawLobby(force) {
     if (phase !== 'lobby') return;
     const L = Object.entries(RO).filter(([, v]) => v && v.name).sort((a, b) => (a[1].joined | 0) - (b[1].joined | 0));
     let w = $('#lobw'); if (!w || force) { app.innerHTML = '<div class="dxw" id="lobw"></div>'; w = $('#lobw'); }
-    w.classList.toggle('min', lobMin);
     const tms = nTeams > 0 ? DX.TEAMS.slice(0, nTeams).map((t, i) => `<span class="tm" style="background:${t.c}">${t.e} ${L.filter(([, v]) => DX.teamOf(v) === i).length}</span>`).join('') : '';
     const me = RO[ME] || {}, mt = myTeam >= 0 ? `<div class="row"><span class="tm" style="background:${DX.TEAMS[myTeam].c}">${DX.TEAMS[myTeam].e} Em thuộc ${teamName(myTeam)}</span></div>` : '';
-    const k = `${lobMin}|${L.length}|${nTeams}|${autoGas}`; if (w.dataset.k === k) return; w.dataset.k = k;
-    if (lobMin) { w.innerHTML = `⏳ Chờ thầy/cô bấm <b>Bắt đầu</b> · ${L.length} bạn đã vào<br><button class="alt" id="lbO" style="margin-top:4px">Mở hướng dẫn</button>`; $('#lbO').onclick = () => { lobMin = false; drawLobby(true); }; return; }
+    const k = `${L.length}|${nTeams}|${autoGas}`; if (w.dataset.k === k) return; w.dataset.k = k;
     w.innerHTML = `<div style="font-size:42px">🏎️</div><h2>Đang chờ xuất phát…</h2>${window.HowTo ? HowTo.block('dua-xe', CODE) : ''}${mt}<div class="row"><span class="tm" style="background:${EO.terrain === 'hill' ? '#8a5a2b' : '#3f9b3f'}">${EO.terrain === 'hill' ? '⛰️ Đường đua: Đồi núi · dốc cao, cua gấp' : '🏞️ Đường đua: Đồng bằng · đường rộng, thoải'}</span></div>
-      <div class="keys">Lái xe: <b>←</b> <b>→</b> rẽ · <b>↑</b> ga · <b>↓</b> phanh (hoặc nút trên màn hình). Va <b>chướng ngại</b> sẽ phải trả lời câu hỏi; chạm <b>hộp ❓</b> để tăng tốc!</div>
+      <div class="keys">Khi bắt đầu, lái xe: <b>←</b> <b>→</b> rẽ · <b>↑</b> ga · <b>↓</b> phanh (hoặc nút trên màn hình). Va <b>chướng ngại</b> sẽ phải trả lời câu hỏi; chạm <b>hộp ❓</b> để tăng tốc!</div>
       <div class="row"><label><input type="checkbox" id="lbA"${autoGas ? ' checked' : ''}> Ga tự động (chỉ cần lái và phanh)</label></div>
       ${tms ? `<div class="row">${tms}</div>` : ''}<div class="plist">${L.map(([id, r]) => `<span class="pc${id === ME ? ' me' : ''}">${avOf(r.av)} ${esc(r.name)}</span>`).join('')}</div>
-      <p class="hint">${L.length} bạn đã vào phòng. Em có thể <b>lái thử</b> trong lúc chờ!</p><button class="ego" id="lbM">🚗 Lái thử ngay</button>`;
-    $('#lbM').onclick = () => { lobMin = true; drawLobby(true); };
+      <p class="hint">⏳ ${L.length} bạn đã vào phòng. Chờ thầy/cô bấm <b>Bắt đầu</b> – xe chỉ chạy được sau khi đếm ngược xong.</p>`;
     $('#lbA').onchange = e => { autoGas = e.target.checked; LS('dxAutoGas', autoGas); document.body.classList.toggle('ag', autoGas); };
   }
   function countdown() {
@@ -206,9 +202,10 @@
     CDX = raceCountdown(+S.startedAt, OFF, $('#ovC'), $('#ovCn'), () => { CDX = null; if (!ENDED) startRace(false); });
   }
   function startRace(mid) {
+    const from = phase;   /* an toàn: từ phòng chờ vào đua luôn bắt đầu ở vạch xuất phát */
     phase = 'race'; carGrace = Date.now() + 5000; lapSeen = -1; bestLap = 0; app.innerHTML = ''; document.body.className = 'game run';
     EO.practice = false;
-    if (!mid) { E.reset(); } else if (E.S.dist <= 0) { /* vào muộn: bắt đầu từ vạch xuất phát */ E.reset(); }
+    if (!mid || from === 'lobby') { E.reset(); } else if (E.S.dist <= 0) { /* vào muộn: bắt đầu từ vạch xuất phát */ E.reset(); }
     if (finTs > 0) return startFinal();
   }
 
@@ -228,7 +225,7 @@
     raf = requestAnimationFrame(loop);
     const dt = Math.min(.05, (t - last) / 1000); last = t;
     if (!E) return;
-    const run = phase === 'race' || phase === 'lobby';
+    const run = phase === 'race';   /* phòng chờ / đếm ngược: KHÔNG điều khiển được xe */
     E.input('l', run && !qOpen && K.l); E.input('r', run && !qOpen && K.r);
     E.input('u', run && !qOpen && (autoGas ? !K.d : K.u)); E.input('d', run && !qOpen && K.d);
     if (phase !== 'count') E.step(dt);
@@ -297,7 +294,7 @@
     $('#hLapT').textContent = lapFmt(n - lapT0); $('#hBest').textContent = bestLap ? lapFmt(bestLap) : '--:--.-';
     $('#hSpd').textContent = E.kmh(); $('#nit i').style.width = Math.min(100, (s.nitro || 0) / 4 * 100) + '%';
     $('#hSc').textContent = '⭐ ' + sc + ' điểm';
-    $('#hStk').textContent = streak > 1 ? '🔥 Chuỗi ' + streak : (phase === 'lobby' ? 'Lái thử · ' : '') + 'WASD / phím mũi tên để lái';
+    $('#hStk').textContent = streak > 1 ? '🔥 Chuỗi ' + streak : 'WASD / phím mũi tên để lái';
     $('#hStk').style.display = $('#hStk').textContent ? '' : 'none';
     const R = DX.liveRank(Object.assign({}, LV, { [ME]: myLive() })), rk = R.indexOf(ME) + 1;
     $('#hPos').innerHTML = (rk || 1) + '<small>/' + Math.max(1, R.length) + '</small>';

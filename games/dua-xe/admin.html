@@ -152,9 +152,11 @@ body{overflow:auto;background:#0b1220}body.adm .scene{display:none}
     const lb = $('#lb');
     if (!R.length) lb.innerHTML = '<p class="hint">Chưa có người chơi. Gửi mã hoặc link cho học sinh.</p>';
     else {
-      /* đang đua: xếp theo thứ hạng trên đường; sau đó theo điểm */
-      const order = ended || ph[1] === 'fin' ? R.map(r => r.id) : DX.liveRank(Object.assign({}, ...R.map(r => ({ [r.id]: LV[r.id] || { s: 0, fin: 0, sc: 0, fl: 0, lap: 0 } })))).filter(id => P[id]);
-      lb.innerHTML = order.map((id, i) => { const r = P[id], v = LV[id] || { s: 0, fl: 0, lap: 0 }, p = r.fin > 0 || v.fin > 0 ? 1 : Math.min(1, v.s / tot), t = DX.teamOf(r), col = nT && t >= 0 ? DX.TEAMS[t].c : '#3b82f6', total = R.find(x => x.id === id).total;
+      /* mọi giai đoạn đều xếp theo TỔNG ĐIỂM (cùng quy tắc với bảng kết quả); thanh xanh chỉ là tiến độ trên đường */
+      const fin_ = ended || ph[1] === 'fin';
+      const LR = Object.assign({}, ...R.map(r => { const v = LV[r.id] || {}; return { [r.id]: { s: v.s | 0, sc: Math.max(v.sc | 0, r.sc | 0), fin: r.fin > 0 ? r.fin : (v.fin | 0), fs: r.fs | 0, name: r.name } }; })), LT = DX.liveTotals(LR);
+      const order = fin_ ? R.map(r => r.id) : DX.liveRank(LR);
+      lb.innerHTML = order.map((id, i) => { const r = P[id], v = LV[id] || { s: 0, fl: 0, lap: 0 }, p = r.fin > 0 || v.fin > 0 ? 1 : Math.min(1, v.s / tot), t = DX.teamOf(r), col = nT && t >= 0 ? DX.TEAMS[t].c : '#3b82f6', total = fin_ ? R.find(x => x.id === id).total : LT[id];
         return `<div class="lr${r.fin > 0 ? ' fin' : ''}${v.fl & 1 && !(r.fin > 0) ? ' q' : ''}${v.fl & 2 ? ' f' : ''}"><span class="n">${md[i] || i + 1}</span><span>${avOf(r.av)}</span><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span>
           <span class="bar"><i style="width:${(p * 100).toFixed(1)}%;background:${col}"></i></span><span class="sc">${total}</span><span class="st2">${r.fin > 0 ? '🏁' : v.fl & 2 ? '🏆' : v.fl & 1 ? '❓' : v.lap ? 'V' + (v.lap + 1) : ''}</span>${CTL && !ended ? `<i class="kk" data-k="${id}" title="Mời ra khỏi phòng">✕</i>` : ''}</div>`; }).join('');
       lb.onclick = e => { const k = e.target.dataset && e.target.dataset.k; if (k) kick(k); };

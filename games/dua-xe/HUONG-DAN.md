@@ -4,7 +4,7 @@ Game ôn tập cho **45–50 học sinh chơi cùng lúc**, tổng khoảng **10
 
 ## 1. Cách tạo và chơi
 1. Hub → chọn **Đua xe 3D** → chọn bộ câu hỏi → đặt số vòng, thời gian đua, thời gian thử thách cuối, số câu thử thách, số đội (0 = chỉ cá nhân).
-2. Học sinh nhập mã ở trang chủ, nhập tên, chọn nhân vật. Vào phòng chờ có hướng dẫn, và **lái thử** ngay trong lúc chờ. Nếu có chia đội, hệ thống **tự chia đội cân bằng** (vào đội đang ít người nhất).
+2. Học sinh nhập mã ở trang chủ, nhập tên, chọn nhân vật. Vào phòng chờ có hướng dẫn; **xe chưa điều khiển được** cho đến khi giáo viên bấm Bắt đầu và đếm ngược xong. Nếu có chia đội, hệ thống **tự chia đội cân bằng** (vào đội đang ít người nhất).
 3. Admin bấm **▶ Bắt đầu** → cả lớp đếm ngược 3‑2‑1‑GO cùng lúc (theo giờ máy chủ).
 4. Admin có thể bấm **⏭ Sang thử thách cuối** (rút ngắn giai đoạn đua) hoặc **⏹ Kết thúc**. Hết giờ chung thì phòng tự kết thúc.
 
@@ -78,7 +78,7 @@ Rồi bấm **Publish**.
 - `dx-sound.js` – âm thanh xe (động cơ, gió, nitro, va chạm).
 - `dx-engine.js` – động cơ đường đua giả 3D (canvas): sinh đường từ seed, cua/dốc, núi/thành phố/cây/khán đài, chướng ngại + hộp ❓, xe người chơi, bản đồ nhỏ. Không phụ thuộc Firebase.
 - `dx-common.js` – luật điểm, xếp hạng cá nhân/đội, mã hoá trạng thái xe.
-- `index.html` – trang học sinh (vào phòng, phòng chờ lái thử, đua, hỏi đáp, thử thách cuối, tổng kết).
+- `index.html` – trang học sinh (vào phòng, phòng chờ, đua, hỏi đáp, thử thách cuối, tổng kết).
 - `admin.html` – điều khiển: bảng đua trực tiếp (50 hàng), điểm đội, nút Bắt đầu / Sang thử thách cuối / Kết thúc, mời ra khỏi phòng (di chuột vào hàng, bấm ✕), CSV, câu sai nhiều.
 - Dùng chung của Chạy đua: `race.js`, `race-q.js`, `race.css`, `qbase.css`.
 
