@@ -1,7 +1,8 @@
 /* Phiên bản hệ thống. Mỗi lần điều chỉnh / vá lỗi: tăng số ở HUB_VERSION và thêm 1 dòng lên ĐẦU HUB_CHANGELOG.
    Quy ước: sửa lỗi nhỏ → v1.1, v1.2…; thay đổi lớn → v2.0. */
-window.HUB_VERSION = '1.22';
+window.HUB_VERSION = '1.23';
 window.HUB_CHANGELOG = [
+  ['1.23', '10/12/2026', 'Tất cả game: cửa sổ câu hỏi gọn lại, vừa khung hình, hạn chế phải cuộn — chữ và khoảng cách co theo chiều cao màn hình, nút Kiểm tra/Tiếp tục luôn dính đáy. Dùng chung 1 file games/qfit.css (Đua xe, Chạy đua, Tank war, Đội vàng, Bảo vệ, Kho báu, kể cả trang admin có hộp câu hỏi).'],
   ['1.22', '10/12/2026', 'Tất cả game (trang học sinh): hiện 🔑 mã game ngay trên thanh trạng thái khi đang chơi — Đua xe 3D (bảng góc trên trái), Chạy đua, Tank war, Đội vàng, Bảo vệ vương quốc (thanh đầu); Kho báu hiện nhãn nhỏ ở giữa mép trên khi chơi online. Giúp học sinh bị văng/mất kết nối biết mã để vào lại.'],
   ['1.21', '10/12/2026', 'Đua xe 3D (trang giáo viên): thêm nút 🚪 Thoát ở thanh trên cùng, bấm để về dashboard chung (nếu cuộc đua đang diễn ra sẽ hỏi xác nhận; cuộc đua vẫn tiếp tục chạy, có thể vào lại sau).'],
   ['1.20', '10/12/2026', 'Đua xe 3D: (1) THÊM luật va chạm xe — xe đi sau tông vào đuôi xe của bạn khác phía trước thì xe dừng lại (rung màn hình, loé đỏ, tia lửa) và phải trả lời 1 câu hỏi như khi đụng chướng ngại; đúng thì chạy tiếp kèm nitro, sai phải trả lời lại và bị phạt dừng. Chỉ xe đi SAU bị hỏi, xe bị tông không bị ảnh hưởng; sau mỗi lần tông có ~3 giây không bị tông lại và 5 giây đầu xuất phát không tính. (2) Popup câu hỏi gọn lại, co theo chiều cao màn hình để hạn chế phải cuộn.'],
