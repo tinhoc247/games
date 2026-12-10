@@ -253,7 +253,7 @@ body{background:#0b1220}#modal{background:#0b1220}</style></head>
   function drawHud() {
     if (!hudOn) return;
     const me = PL[ME] || {};
-    $('#hud').innerHTML = `<div class="hr"><span>${avOf(me.av)} ${esc(me.name || '')}</span><span class="pill">🏁 ${pos}/${NQ} bước</span><span class="pill">✅ ${okN} đúng</span><span class="sp"></span></div>${trackHtml(Object.assign({}, PL, { [ME]: Object.assign({}, PL[ME] || {}, { pos, fin: fin > 0 ? fin : 0 }) }), NQ, ME, FZ, true)}`;
+    $('#hud').innerHTML = `<div class="hr"><span>${avOf(me.av)} ${esc(me.name || '')}</span><span class="pill">🏁 ${pos}/${NQ} bước</span><span class="pill">✅ ${okN} đúng</span><span class="pill">🔑 ${esc(CODE)}</span><span class="sp"></span></div>${trackHtml(Object.assign({}, PL, { [ME]: Object.assign({}, PL[ME] || {}, { pos, fin: fin > 0 ? fin : 0 }) }), NQ, ME, FZ, true)}`;
     setHH();
   }
 

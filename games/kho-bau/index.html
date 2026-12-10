@@ -1030,4 +1030,6 @@ setInterval(chk,700);
 ['keydown','keyup','keypress'].forEach(function(n){window.addEventListener(n,function(ev){if(paused){ev.stopImmediatePropagation();ev.preventDefault()}},true)});
 })();
 </script>
+<div id="gcode" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:8;display:none;padding:3px 14px;border-radius:0 0 12px 12px;background:rgba(15,23,42,.78);color:#fff;font:700 14px system-ui,sans-serif;pointer-events:none">🔑 Mã game: <b></b></div>
+<script>setInterval(function(){var e=document.getElementById('gcode'),g=document.getElementById('gamev'),c='';try{c=(typeof SES!=='undefined'&&SES&&SES.code)||''}catch(x){}var on=c&&g&&g.style.display!=='none';e.style.display=on?'block':'none';if(on)e.lastElementChild.textContent=c},1000)</script>
 </body></html>

@@ -140,12 +140,12 @@ body{overflow:auto;background:#0b1220}body.adm .scene{display:none}
       const stTxt = { waiting: '⏳ Đang chờ', running: '🏃 Đang diễn ra', ended: '🏁 Đã kết thúc' }[st] || st;
       app.innerHTML = `<div class="top"><h1>🏎️ ${esc(S.title || 'Đua xe 3D')}</h1><span class="code">${esc(CODE)}</span><span class="st">${stTxt}</span><span class="st" id="cnt"></span>
         <span class="st">${+S.laps || 3} vòng · ${Math.round((+S.raceSec || 420) / 60 * 10) / 10}′ đua + ${Math.round((+S.finalSec || 120) / 60 * 10) / 10}′ cuối${nT ? ' · ' + nT + ' đội' : ''} · ${S.terrain === 'hill' ? '⛰️ Đồi núi' : '🏞️ Đồng bằng'}</span>
-        <button class="alt" id="bL">🔗 Chép link</button>${btns}${ended ? '<button class="alt" id="bC">⬇ CSV</button>' : ''}</div>
+        <button class="alt" id="bL">🔗 Chép link</button>${btns}${ended ? '<button class="alt" id="bC">⬇ CSV</button>' : ''}<button class="alt" id="bX" title="Thoát về dashboard chung">🚪 Thoát</button></div>
         <div class="wrapA"><div><div class="panel"><h3 id="mh">${ended ? '🏆 Kết quả' : '📊 Bảng đua trực tiếp'}</h3><div class="lb" id="lb"></div></div></div>
         <div>${st === 'waiting' ? `<div class="panel"><h3>Mời học sinh vào</h3><div class="big2">${esc(CODE)}</div><p class="hint" style="text-align:center">Học sinh mở trang chủ và nhập mã này, hoặc gửi link:<br><b style="word-break:break-all">${esc(link())}</b></p></div>` : ''}
         <div class="panel" id="tmP"></div><div class="panel"><h3>📣 Diễn biến</h3><div class="feed" id="feed"></div></div>
         ${ended ? '<div class="panel" id="hqP"></div>' : ''}</div></div>`;
-      $('#bL').onclick = () => copy(link()); if ($('#bS')) $('#bS').onclick = startRace; if ($('#bE')) $('#bE').onclick = () => endRace(); if ($('#bF')) $('#bF').onclick = skipFinal; if ($('#bC')) $('#bC').onclick = csv;
+      $('#bL').onclick = () => copy(link()); $('#bX').onclick = () => { if (st === 'running' && !confirm('Cuộc đua vẫn đang diễn ra. Thoát về dashboard? (Cuộc đua vẫn tiếp tục chạy, bạn có thể vào lại sau.)')) return; location.href = '../../admin.html'; }; if ($('#bS')) $('#bS').onclick = startRace; if ($('#bE')) $('#bE').onclick = () => endRace(); if ($('#bF')) $('#bF').onclick = skipFinal; if ($('#bC')) $('#bC').onclick = csv;
     }
     const ph = phaseTxt(); $('#cnt').textContent = ph[0]; $('#cnt').style.display = ph[0] ? '' : 'none';
     const P = merged(), R = DX.rank(P), tot = LEN * (+S.laps || 3), md = ['🥇', '🥈', '🥉'];

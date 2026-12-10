@@ -664,6 +664,8 @@
       input(k, v) { H[k] = v ? 1 : 0; },
       freeze(sec) { S.mode = 'freeze'; S.hold = sec; },
       resume(o) { o = o || {}; if (S.mode === 'finished') return; S.mode = o.hold > 0 ? 'freeze' : 'run'; S.hold = o.hold || 0; if (o.boost) { S.nitro = Math.max(S.nitro, o.boost); S.speed = Math.max(S.speed, MAXV * .45); } if (!o.hold) S.speed = Math.max(S.speed, MAXV * .15); S.x = clamp(S.x, -.95, .95); },
+      /* tông đuôi xe phía trước: dừng xe, rung màn hình, loé đỏ, tia lửa + mảnh vỡ (giống đụng chướng ngại nhưng không có vật bị hất tung) */
+      carHit(o) { if (S.mode !== 'run') return false; S.mode = 'hit'; S.bump = 1; crash({ x: o.x, t: 'car', id: 0, w: 0 }, true); S.shake = Math.max(S.shake, .85); S.flash = .5; S.fc = [255, 60, 50]; sparks(.5 + clamp(o.x - S.x, -.6, .6) * .16, .86, 14, 1, .35); return true; },
       reset() { S.pos = 0; S.dist = 0; S.x = 0; S.speed = 0; S.lap = 0; S.done = false; S.mode = 'run'; S.nitro = 0; S.hold = 0; S.lean = 0; resetObjs(); },
       progress() { return S.dist / (LEN * T.laps); },
       kmh() { return Math.round(S.speed / MAXV * 200); },

@@ -50,6 +50,7 @@
       steps: [
         ['🎮', '<b>Lái xe</b> nhìn từ phía sau: ← → để rẽ, ↑ ga, ↓ phanh. Trên điện thoại dùng các nút ở góc màn hình (ga có thể tự động).'],
         ['💥', 'Đụng <b>chướng ngại vật</b> (cọc, thùng, rào) thì xe dừng và hiện <b>câu hỏi</b>. Đúng là chạy tiếp ngay kèm nitro; sai phải trả lời lại và bị phạt dừng vài giây.'],
+        ['🚗', '<b>Tông xe phía trước</b>: xe đi sau mà đâm vào đuôi xe của bạn khác cũng phải trả lời câu hỏi như đụng chướng ngại. Xe bị tông không bị ảnh hưởng.'],
         ['🎁', 'Chạm <b>hộp ❓</b> trên đường: trả lời đúng để phóng nitro và nhận điểm ×1,5.'],
         ['⭐', 'Điểm: mỗi câu đúng ngay lần đầu +100 (đúng liên tiếp được thưởng thêm), mỗi vòng +100, về đích sớm được thưởng thêm.'],
         ['🏆', 'Về đích hoặc hết giờ đua thì vào <b>Thử thách cuối</b>: vài câu, mỗi câu đúng +150, chỉ trả lời một lần.'],

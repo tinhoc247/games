@@ -12,7 +12,7 @@
 <body>
 <canvas id="cv"></canvas>
 <div id="hudx">
-  <div class="hx" id="hTL"><div class="pn"><div class="r1"><span>Vòng:</span><b id="hLap">1/3</b></div><div class="r1"><span>Hạng</span><b class="pos" id="hPos">1<small>/1</small></b></div><div class="r3" id="hSc">⭐ 0 điểm</div></div></div>
+  <div class="hx" id="hTL"><div class="pn"><div class="r1"><span>Vòng:</span><b id="hLap">1/3</b></div><div class="r1"><span>Hạng</span><b class="pos" id="hPos">1<small>/1</small></b></div><div class="r3" id="hSc">⭐ 0 điểm</div><div class="r3" style="color:#fff;opacity:.9;font-size:clamp(12px,1.4vw,16px)">🔑 Mã: <b id="hCodeV"></b></div></div></div>
   <div class="hx" id="hTR"><div class="pn"><div class="r1"><span>Còn lại:</span><b id="hTime">07:00</b></div><div class="ln"></div><div class="r2"><span>Vòng:</span><b id="hLapT">00:00.0</b></div><div class="r2"><span>Tốt nhất:</span><b id="hBest">--:--.-</b></div></div></div>
   <div class="hx" id="hMM"><canvas id="mm" width="160" height="160"></canvas></div>
   <div class="hx" id="hBL"><span class="hc stk" id="hStk"></span></div>
@@ -127,7 +127,7 @@
   function setupEngine(lv0) {
     document.body.className = 'game';
     EO = { name: MYP.name || '', img: avImg(MYP.av), seed: +S.seed || 12345, laps: +S.laps || 3, terrain: S.terrain === 'hill' ? 'hill' : 'plain', practice: true, color: DX.carColor(RO[ME] || {}, nTeams, DX.hash(ME)), num: DX.hash(ME) % 98 + 1 };
-    E = DXE.create(cv, EO); resize();
+    E = DXE.create(cv, EO); resize(); $('#hCodeV').textContent = CODE;
     E.on('obstacle', () => ask('ob')); E.on('box', () => { E.freeze(9999); ask('box'); });
     E.on('crash', e => DXA.crash(e)); E.on('scrape', e => DXA.scrape(e));   /* âm thanh va chạm */
     E.on('lap', n => { sc += DX.PT_LAP; banner('🔁 Xong vòng ' + n + '/' + EO.laps + '   +' + DX.PT_LAP, 1600); Snd.step(); save(); });
@@ -206,7 +206,7 @@
     CDX = raceCountdown(+S.startedAt, OFF, $('#ovC'), $('#ovCn'), () => { CDX = null; if (!ENDED) startRace(false); });
   }
   function startRace(mid) {
-    phase = 'race'; lapSeen = -1; bestLap = 0; app.innerHTML = ''; document.body.className = 'game run';
+    phase = 'race'; carGrace = Date.now() + 5000; lapSeen = -1; bestLap = 0; app.innerHTML = ''; document.body.className = 'game run';
     EO.practice = false;
     if (!mid) { E.reset(); } else if (E.S.dist <= 0) { /* vào muộn: bắt đầu từ vạch xuất phát */ E.reset(); }
     if (finTs > 0) return startFinal();
@@ -233,7 +233,9 @@
     E.input('u', run && !qOpen && (autoGas ? !K.d : K.u)); E.input('d', run && !qOpen && K.d);
     if (phase !== 'count') E.step(dt);
     DXA.update(E.S, E.H, E.MAXV, run && !qOpen);                       /* tiếng động cơ / gió / nitro theo tốc độ */
-    E.render(phase === 'race' || phase === 'final' ? others(dt) : null, t / 1000);
+    const oth = phase === 'race' || phase === 'final' ? others(dt) : null;
+    if (phase === 'race') carCheck(oth);
+    E.render(oth, t / 1000);
     const n = now();
     if (S && S.status === 'running') {
       const tm = T();
@@ -252,6 +254,25 @@
     const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avH(k).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" '));
     return (AVIMG[a] = im);
   }
+  /* ===== Tông xe phía trước → phải trả lời câu hỏi (chỉ xe ĐI SAU bị hỏi, xe bị tông không bị ảnh hưởng) ===== */
+  const CAR_LEN = 230, CAR_W = .36, CAR_GRACE = 3200, CAR_PREV = {};
+  let carGrace = 0;
+  function carCheck(list) {
+    if (!list || qOpen || ENDED || !E || E.S.mode !== 'run') { for (const k in CAR_PREV) delete CAR_PREV[k]; return; }
+    const S = E.S, tn = Date.now(), LEN = E.LEN, seen = {};
+    let hit = null;
+    for (const o of list) {
+      let d = (((o.s - S.dist) % LEN) + LEN) % LEN; if (d > LEN / 2) d -= LEN;   /* d > 0: xe kia ở phía trước xe mình */
+      const pd = CAR_PREV[o.id]; seen[o.id] = d;
+      if (hit || tn < carGrace || S.speed < E.MAXV * .08) continue;
+      if (pd != null && pd > 0 && d < CAR_LEN && d > -CAR_LEN && pd - d < 2500 && Math.abs(o.x - S.x) < CAR_W) hit = o;
+    }
+    for (const k in CAR_PREV) delete CAR_PREV[k];
+    Object.assign(CAR_PREV, seen);
+    if (!hit) return;
+    carGrace = tn + CAR_GRACE;
+    if (E.carHit(hit)) ask('car', hit.name);
+  }
   function others(dt) {
     const out = [], t = Date.now(), age = Math.min(2, (t - LVt) / 1000);
     for (const id in LV) {
@@ -259,7 +280,7 @@
       const tg = v.s + (v.fl & 1 ? 0 : v.v * age), d = DS[id] = DS[id] || { s: tg };
       d.s += (tg - d.s) * Math.min(1, dt * 5); if (Math.abs(tg - d.s) > 4000) d.s = tg;
       const same = myTeam >= 0 && DX.teamOf(r) === myTeam;
-      out.push({ s: d.s, x: v.x, color: DX.carColor(r, nTeams, DX.hash(id)), num: DX.hash(id) % 98 + 1, name: r.name, img: avImg(r.av), tag: same, tcol: same ? '#fde047' : '#fff', brake: !!(v.fl & 1) });
+      out.push({ id, s: d.s, x: v.x, color: DX.carColor(r, nTeams, DX.hash(id)), num: DX.hash(id) % 98 + 1, name: r.name, img: avImg(r.av), tag: same, tcol: same ? '#fde047' : '#fff', brake: !!(v.fl & 1) });
     }
     return out;
   }
@@ -293,9 +314,9 @@
   /* ================= Va chạm → câu hỏi ================= */
   function save(x) { fb(DXG('players/' + CODE + '/' + ME), 'PATCH', Object.assign({ sc, fs, ok: okN, bad: badN, wq, qn, fqn: fqi }, x || {})).catch(() => {}); }
   function saveLog() { fb(DXG('logs/' + CODE + '/' + ME), 'PUT', LG).catch(() => {}); }
-  function ask(kind) {
+  function ask(kind, who) {
     if (phase !== 'race' || qOpen || ENDED) return;
-    qOpen = { kind, wrong: 0, i: null }; document.body.classList.add('q'); if (kind === 'ob') Snd.bad(); else Snd.power();
+    qOpen = { kind, who: who || '', wrong: 0, i: null }; document.body.classList.add('q'); if (kind === 'ob' || kind === 'car') Snd.bad(); else Snd.power();
     present();
   }
   function present() {
@@ -303,7 +324,7 @@
     if (o.i == null) o.i = ORD[qn++ % ORD.length];
     const nq = norm(RAW[o.i]); if (!nq) { o.i = null; return present(); }
     nq.idx = o.i;
-    const hdr = o.kind === 'box' ? '<div class="dxpre box">🎁 Hộp bí ẩn!<small>Trả lời đúng để phóng nitro và nhận điểm ×' + DX.BOX_MUL + '</small></div>' : '<div class="dxpre">💥 Xe va vào chướng ngại vật!<small>Trả lời đúng để chạy tiếp ngay</small></div>';
+    const hdr = o.kind === 'car' ? '<div class="dxpre">🚗💥 Em tông vào xe phía trước' + (o.who ? ' (' + esc(o.who) + ')' : '') + '!<small>Trả lời đúng để chạy tiếp ngay</small></div>' : o.kind === 'box' ? '<div class="dxpre box">🎁 Hộp bí ẩn!<small>Trả lời đúng để phóng nitro và nhận điểm ×' + DX.BOX_MUL + '</small></div>' : '<div class="dxpre">💥 Xe va vào chướng ngại vật!<small>Trả lời đúng để chạy tiếp ngay</small></div>';
     showQ(nq, ok => onAns(ok), o.wrong ? '<div class="retry">↩️ Chưa đúng rồi. Em trả lời lại để chạy tiếp (không tính điểm, xe bị phạt dừng ' + Math.min(3, o.wrong) + ' giây).</div>' : hdr);
   }
   function onAns(ok) {
@@ -316,7 +337,7 @@
       const gain = Math.round((DX.PT_OK + DX.PT_STREAK * Math.min(streak - 1, 5)) * (o.kind === 'box' ? DX.BOX_MUL : 1)); sc += gain;
       banner('+' + gain + (streak > 1 ? '  🔥×' + streak : ''), 1300); Snd.step();
     }
-    save(); qOpen = null; document.body.classList.remove('q'); close_();
+    save(); qOpen = null; document.body.classList.remove('q'); close_(); carGrace = Date.now() + CAR_GRACE;
     E.resume(o.wrong ? { hold: Math.min(3, o.wrong) } : { boost: o.kind === 'box' ? 4 : 2.2 });
   }
 
