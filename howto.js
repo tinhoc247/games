@@ -44,6 +44,18 @@
         ['⏰', 'Trận kết thúc khi hết giờ hoặc admin kết thúc. Bấm <b>📜 Xem luật chơi</b> ở dưới để đọc đầy đủ.']
       ]
     },
+    'dua-xe': {
+      icon: '🏎️', name: 'Đua xe 3D',
+      goal: 'Lái xe qua đủ các vòng, <b>ghi nhiều điểm nhất</b> cho mình và cho đội. Cả lớp đua cùng lúc trong khoảng 10 phút.',
+      steps: [
+        ['🎮', '<b>Lái xe</b> nhìn từ phía sau: ← → để rẽ, ↑ ga, ↓ phanh. Trên điện thoại dùng các nút ở góc màn hình (ga có thể tự động).'],
+        ['💥', 'Đụng <b>chướng ngại vật</b> (cọc, thùng, rào) thì xe dừng và hiện <b>câu hỏi</b>. Đúng là chạy tiếp ngay kèm nitro; sai phải trả lời lại và bị phạt dừng vài giây.'],
+        ['🎁', 'Chạm <b>hộp ❓</b> trên đường: trả lời đúng để phóng nitro và nhận điểm ×1,5.'],
+        ['⭐', 'Điểm: mỗi câu đúng ngay lần đầu +100 (đúng liên tiếp được thưởng thêm), mỗi vòng +100, về đích sớm được thưởng thêm.'],
+        ['🏆', 'Về đích hoặc hết giờ đua thì vào <b>Thử thách cuối</b>: vài câu, mỗi câu đúng +150, chỉ trả lời một lần.'],
+        ['👥', 'Nếu thầy/cô chia đội, điểm đội là <b>điểm trung bình</b> của các thành viên. Bảng xếp hạng hiện ở cuối.']
+      ]
+    },
     'chay-dua': {
       icon: '🏁', name: 'Chạy đua',
       goal: 'Là người <b>về đích đầu tiên</b>. Cuộc đua kết thúc ngay khi có người về đích.',

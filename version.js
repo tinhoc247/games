@@ -1,7 +1,13 @@
 /* Phiên bản hệ thống. Mỗi lần điều chỉnh / vá lỗi: tăng số ở HUB_VERSION và thêm 1 dòng lên ĐẦU HUB_CHANGELOG.
    Quy ước: sửa lỗi nhỏ → v1.1, v1.2…; thay đổi lớn → v2.0. */
-window.HUB_VERSION = '1.12';
+window.HUB_VERSION = '1.18';
 window.HUB_CHANGELOG = [
+  ['1.18', '10/12/2026', 'Đua xe 3D: cảnh đua có chiều sâu hơn — nhà dân mái ngói và cao ốc dựng khối 3D (thấy cả mặt bên, mái), lan can tôn sóng hai bên đường, cột đèn đường, 3 cầu vượt bê tông chạy xuyên qua phía dưới; làm nhẹ lớp sương chân trời. Vị trí chướng ngại và hộp câu hỏi không đổi. Không cần đổi Rules.'],
+  ['1.17', '10/12/2026', 'Đua xe 3D: phía trên mỗi xe (kể cả xe của mình) hiện icon nhân vật mà người chơi đã chọn và tên; xe ở xa vẫn hiện nhãn. Không cần đổi Rules.'],
+  ['1.16', '10/12/2026', 'Đua xe 3D: đổi giao diện theo mẫu game đua 3D — bảng xám mờ góc trên trái (Vòng, Hạng, Điểm) và góc trên phải (Còn lại, thời gian vòng, vòng nhanh nhất), bản đồ đường đua góc dưới phải, tốc độ cạnh bản đồ, gợi ý phím WASD góc dưới trái; màu trời, cỏ, mặt đường sáng hơn, lề đường xanh nhạt, cây low-poly. Cảm ứng: bản đồ lên góc trên để không che nút ga/phanh. Không cần đổi Rules.'],
+  ['1.15', '10/12/2026', 'Đổi Vàng: chọn người để đổi / cướp vàng (🥷 50%, 🦹 75%, 🔄 đổi) chỉ có 10 giây, có thanh thời gian chạy phía trên hộp chọn; hết giờ tự bỏ qua lượt rương, không hiện thông báo. Không cần đổi Rules.'],
+  ['1.14', '10/12/2026', 'Bảo vệ vương quốc: người bị bắt tự TRỐN THOÁT (đúng 3 câu) thì cả đội được thưởng +1 🛡️ khiên (tối đa 5). Được đồng đội cứu thì không có thưởng này. Cập nhật luật chơi, thông báo và hướng dẫn. Không cần đổi Rules.'],
+  ['1.13', '10/12/2026', 'Thêm game ĐUA XE 3D: 45–50 bạn lái xe trên đường đua 3D, va chướng ngại thì trả lời câu hỏi (như Chạy đua), hộp ❓ tăng tốc, về đích rồi Thử thách cuối; xếp hạng cá nhân + đội, tổng kết ~10 phút. CẦN thêm Rules cho nhánh dx (file firebase-rules-full.json đã có sẵn).'],
   ['1.12', '08/12/2026', 'Sửa lỗi câu hỏi nối (matching) có ảnh ở vế trái (vd. câu 63 lưu đồ GS6 lv3) bị hiện "[object Object]" thay vì hình: Kho báu, Đổi vàng, Bảo vệ, Chạy đua giờ hiển thị đúng ảnh kèm nhãn. Không cần đổi Rules.'],
   ['1.11', '02/12/2026', 'Khóa các phím tắt mở cửa sổ code ở mọi trang (hub, admin và cả 5 game): F12, Ctrl+Shift+I/J/C/K, Ctrl+U, Ctrl+S, Cmd+Option+I/J/C/U và chuột phải ngoài ô nhập. Thêm file lock.js dùng chung. Không cần đổi Rules.'],
   ['1.10', '01/12/2026', 'Chạy đua (màn hình học sinh đang chơi): bỏ nền trang trí (trời, mây, đồi, khán đài, đường đua), dùng nền tối trơn cho gọn mắt và nhẹ máy. Không cần đổi Rules.'],

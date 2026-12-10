@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head><script src="../../quota.js"></script><script src="../../lock.js"></script><script src="../../howto.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Đua xe 3D</title>
+<link rel="stylesheet" href="../chay-dua/qbase.css">
+<link rel="stylesheet" href="../chay-dua/race.css">
+<link rel="stylesheet" href="../../fonts/vn-font.css">
+<link rel="stylesheet" href="dx.css">
+<style>body.ag #ctl .gas{display:none}</style></head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hudx">
+  <div class="hx" id="hTL"><div class="pn"><div class="r1"><span>Vòng:</span><b id="hLap">1/3</b></div><div class="r1"><span>Hạng</span><b class="pos" id="hPos">1<small>/1</small></b></div><div class="r3" id="hSc">⭐ 0 điểm</div></div></div>
+  <div class="hx" id="hTR"><div class="pn"><div class="r1"><span>Còn lại:</span><b id="hTime">07:00</b></div><div class="ln"></div><div class="r2"><span>Vòng:</span><b id="hLapT">00:00.0</b></div><div class="r2"><span>Tốt nhất:</span><b id="hBest">--:--.-</b></div></div></div>
+  <div class="hx" id="hMM"><canvas id="mm" width="160" height="160"></canvas></div>
+  <div class="hx" id="hBL"><span class="hc stk" id="hStk"></span></div>
+  <div class="hx" id="hBR"><span class="hc"><span class="spd" id="hSpd">0</span><small>km/h</small></span><div id="nit"><i></i></div></div>
+</div>
+<div id="banner"></div>
+<div id="ctl">
+  <div class="g"><button id="bL" aria-label="Rẽ trái">◀</button><button id="bR" aria-label="Rẽ phải">▶</button></div>
+  <div class="g"><button id="bB" class="brk" aria-label="Phanh">🛑</button><button id="bG" class="gas" aria-label="Ga">⏫</button></div>
+</div>
+<div class="fbar" id="fbar"><i></i></div>
+<div id="app"></div>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+<div class="ov" id="ovC"><div class="cnt" id="ovCn">3</div></div>
+<div class="tools"><button id="bSnd" title="Bật/tắt âm thanh" aria-label="Âm thanh">🔊</button><button id="bFs" title="Toàn màn hình" aria-label="Toàn màn hình">⛶</button></div>
+
+<script src="../../vk.js"></script>
+<script>window.MUSIC_THEME = 'race';</script>
+<script src="../../music-themes.js"></script><script src="../chay-dua/race.js"></script>
+<script src="../chay-dua/race-q.js"></script>
+<script src="dx-engine.js"></script>
+<script src="dx-common.js"></script>
+<script>
+(function () {
+  'use strict';
+  const qs = new URLSearchParams(location.search), app = $('#app'), cv = $('#cv');
+  const CODE = String(qs.get('code') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const LS = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (_) { return null; } };
+  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  if (touch) document.body.classList.add('touch');
+  let S = null, RO = {}, LV = {}, LVt = 0, PLs = {}, RAW = [], VALID = [], ORD = [], qn = 0, OFF = 0, TI = null, ticking = false;
+  let phase = 'entry', E = null, EO = null, ENDED = false, CDX = null, raf = 0, nTeams = 0, myTeam = -1, joinAv = '';
+  let sc = 0, okN = 0, badN = 0, wq = 0, fs = 0, fqOk = 0, fqi = 0, finTs = 0, streak = 0, LG = [], qOpen = null, FQ = [];
+  let autoGas = LS('dxAutoGas'); if (autoGas === null) autoGas = touch;
+  let MYP = {};
+  let lastSend = 0, lastHud = 0, LRO = 0, LPL = 0, LGat = 0, LGall = {}, sumKey = '', bannerT = 0, mine0 = null;
+  const K = { l: 0, r: 0, u: 0, d: 0 }, DS = {};
+  const now = () => Date.now() + OFF;
+  window.__dx = () => ({ E, phase, sc, okN, wq, fs, S, qOpen, finTs });   /* chỉ để kiểm thử tự động */
+  window.__racePlaying = () => (phase === 'race' || phase === 'final') && !ENDED;
+  setInterval(() => { try { Snd.music(window.__racePlaying()); } catch (_) {} }, 500);
+  $('#bSnd').textContent = Snd.mute ? '🔇' : '🔊';
+  $('#bSnd').onclick = () => { $('#bSnd').textContent = Snd.toggle() ? '🔇' : '🔊'; };
+  function toast(t, good) { const d = document.createElement('div'); if (good) d.className = 'good'; d.textContent = t; $('#toast').appendChild(d); setTimeout(() => d.remove(), 3600); }
+  function banner(t, ms) { const b = $('#banner'); b.textContent = t; b.classList.add('on'); clearTimeout(bannerT); bannerT = setTimeout(() => b.classList.remove('on'), ms || 1500); }
+  const T = () => DX.times(S);
+  const teamName = t => (DX.TEAMS[t] || {}).n || '';
+
+  /* ================= Vào phòng ================= */
+  function showEntry(msg) {
+    document.body.className = '';
+    app.innerHTML = `<div class="entry"><main class="ecard pk"><div class="ebadge">🏎️</div>
+      <h2>${esc((S && S.title) || 'Đua xe 3D')}</h2><p class="hint">Đua xe ôn tập · mã <b>${esc(CODE)}</b></p>
+      <span class="vkw"><input class="fld" id="jN" maxlength="20" placeholder="Nhập tên của em" autocomplete="off"><button type="button" class="vkb" data-vk="jN" data-ok="document.getElementById('jB').click()" title="Bàn phím ảo" aria-label="Bàn phím ảo">⌨️</button></span>
+      <p class="hint" style="margin-top:6px">Chọn nhân vật của em</p><div id="avs"></div>
+      <div class="err" id="jE">${esc(msg || '')}</div><button class="ego" id="jB">Vào trường đua ➜</button></main></div>`;
+    drawAv(); $('#jB').onclick = join; $('#jN').addEventListener('keydown', e => { if (e.key === 'Enter') join(); }); $('#jN').focus();
+  }
+  const takenAv = () => new Set(Object.values(RO).map(v => v && v.av));
+  function drawAv() {
+    const t = takenAv(); if (!joinAv || t.has(joinAv)) { const f = AVS.filter(a => !t.has(a)); joinAv = f[Math.random() * Math.max(1, f.length) | 0] || AVS[0]; }
+    $('#avs').innerHTML = AVS.map(a => `<button type="button" class="avb${a === joinAv ? ' on' : ''}" data-a="${a}" title="${AVN[a]}"${t.has(a) ? ' disabled' : ''}>${avH(a)}</button>`).join('');
+    $('#avs').onclick = e => { const b = e.target.closest('.avb'); if (b && !b.disabled) { joinAv = b.dataset.a; drawAv(); } };
+  }
+  async function join() {
+    const name = $('#jN').value.trim(), er = t => $('#jE').textContent = t;
+    if (!name) return er('Nhập tên của em nhé.');
+    $('#jB').disabled = true; er('Đang vào…'); Snd.unlock();
+    try {
+      S = await fb(DXG('sessions/' + CODE));
+      if (!S) throw Error('Phòng không còn tồn tại.');
+      if (S.status === 'ended') throw Error('Cuộc đua này đã kết thúc.');
+      if (S.kicked && S.kicked[ME]) throw Error('Em đã bị mời ra khỏi phòng này.');
+      RO = (await fb(DXG('roster/' + CODE))) || {};
+      nTeams = +S.teams | 0; let team = -1;
+      if (nTeams > 0) {                                   /* tự chia đội cân bằng: vào đội đang ít người nhất */
+        const cnt = Array(nTeams).fill(0); Object.values(RO).forEach(r => { const t = DX.teamOf(r); if (t >= 0 && t < nTeams) cnt[t]++; });
+        const mn = Math.min(...cnt), c = cnt.map((n, i) => n === mn ? i : -1).filter(i => i >= 0); team = c[Math.random() * c.length | 0];
+      }
+      if (takenAv().has(joinAv)) drawAv();
+      const j = Date.now();
+      await fb(DXG('players/' + CODE + '/' + ME), 'PUT', { name, av: joinAv, team, joined: j, sc: 0, fs: 0, ok: 0, bad: 0, wq: 0, qn: 0, fqn: 0 });
+      await fb(DXG('roster/' + CODE + '/' + ME), 'PUT', { name, av: joinAv, team, joined: j });
+      LS('dxGame', { code: CODE, id: ME, rt: RT, name, av: joinAv });
+      await enter(true);
+    } catch (e) { $('#jB').disabled = false; er(e.message); }
+  }
+
+  async function enter(fresh) {
+    S = (await fb(DXG('sessions/' + CODE))) || S; nTeams = +S.teams | 0;
+    const raw = await fb(DXG('quiz/' + CODE)); await preImgs(raw);
+    RAW = JSON.parse(raw || '[]'); VALID = RAW.map((x, i) => norm(x) ? i : -1).filter(i => i >= 0);
+    if (!VALID.length) throw Error('Phòng chưa có câu hỏi hợp lệ.');
+    ORD = shuffle(VALID);
+    OFF = await fbClockOffset(DXG('players/' + CODE + '/' + ME));
+    RO = (await fb(DXG('roster/' + CODE))) || {}; LRO = Date.now();
+    const me = (await fb(DXG('players/' + CODE + '/' + ME))) || {};
+    myTeam = DX.teamOf(RO[ME] || me); MYP = RO[ME] || me;
+    let lv0 = null;
+    if (!fresh) {
+      sc = me.sc | 0; fs = me.fs | 0; okN = me.ok | 0; badN = me.bad | 0; wq = me.wq | 0; qn = me.qn | 0; fqi = me.fqn | 0; finTs = me.fin > 0 ? me.fin : 0;
+      LG = (await fb(DXG('logs/' + CODE + '/' + ME))) || []; fqOk = LG.filter(x => x && x.f && x.o).length;
+      lv0 = DX.unpack(await fb(DXG('live/' + CODE + '/' + ME)));
+    } else { sc = fs = okN = badN = wq = qn = fqi = fqOk = finTs = 0; LG = []; }
+    ENDED = S.status === 'ended';
+    setupEngine(lv0);
+    clearInterval(TI); TI = setInterval(tick, 1300);
+    await tick(); route();
+  }
+  function setupEngine(lv0) {
+    document.body.className = 'game';
+    EO = { name: MYP.name || '', img: avImg(MYP.av), seed: +S.seed || 12345, laps: +S.laps || 3, practice: true, color: DX.carColor(RO[ME] || {}, nTeams, DX.hash(ME)), num: DX.hash(ME) % 98 + 1 };
+    E = DXE.create(cv, EO); resize();
+    E.on('obstacle', () => ask('ob')); E.on('box', () => { E.freeze(9999); ask('box'); });
+    E.on('lap', n => { sc += DX.PT_LAP; banner('🔁 Xong vòng ' + n + '/' + EO.laps + '   +' + DX.PT_LAP, 1600); Snd.step(); save(); });
+    E.on('finish', finish);
+    if (lv0 && lv0.s > 0) { E.S.dist = E.S.pos = lv0.s; E.S.lap = Math.floor(lv0.s / E.LEN); E.S.x = lv0.x; E.S.speed = E.MAXV * .4; }
+    $('#bG').parentNode.parentNode.classList.toggle('ag', autoGas); document.body.classList.toggle('ag', autoGas);
+    last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  }
+  function resize() {
+    const s = Math.min(1, 1000 / Math.max(1, innerWidth)); cv.width = Math.max(320, Math.round(innerWidth * s)); cv.height = Math.max(200, Math.round(innerHeight * s));
+  }
+  addEventListener('resize', resize);
+
+  function gone(m) {
+    clearInterval(TI); cancelAnimationFrame(raf); LS('dxGame', null); close_(); document.body.className = '';
+    app.innerHTML = `<div class="entry"><main class="ecard"><div class="ebadge">🚧</div><h2>${esc(m)}</h2><button class="ego" onclick="location.href='../../index.html'">Về trang nhập mã</button></main></div>`;
+  }
+
+  /* ================= Vòng cập nhật (mạng) ================= */
+  async function tick() {
+    if (ticking) return;
+    if (document.hidden && Date.now() - (window.LTK || 0) < 15000) return;
+    window.LTK = Date.now(); ticking = true;
+    try {
+      const racing = phase === 'race' || phase === 'final', sumView = phase === 'done' || ENDED;
+      const needRO = Date.now() - LRO > (phase === 'lobby' || phase === 'count' ? 3000 : 9000);
+      const needPL = sumView && Date.now() - LPL > 4000;
+      const [s, lv, ro, pl] = await Promise.all([fb(DXG('sessions/' + CODE)), racing ? fb(DXG('live/' + CODE)) : null, needRO ? fb(DXG('roster/' + CODE)) : null, needPL ? fb(DXG('players/' + CODE)) : null]);
+      if (!s) { ticking = false; if (ENDED) { clearInterval(TI); return; } return gone('Phòng đã bị xoá.'); }
+      S = s; nTeams = +S.teams | 0;
+      if (S.kicked && S.kicked[ME]) { ticking = false; return gone('Em đã bị thầy/cô mời ra khỏi phòng.'); }
+      if (ro) { RO = ro; LRO = Date.now(); if (!RO[ME]) { ticking = false; return gone('Em đã được mời ra khỏi phòng.'); } }
+      if (lv) { const o = {}; Object.keys(lv).forEach(k => { const u = DX.unpack(lv[k]); if (u) o[k] = u; }); LV = o; LVt = Date.now(); }
+      if (pl) { PLs = pl; LPL = Date.now(); }
+      if (S.status === 'ended' && !ENDED) { ENDED = true; toSummary(true); }
+      else if (!ENDED) {
+        if (S.status === 'running' && (phase === 'lobby' || phase === 'entry')) route();
+        else if (S.status === 'waiting' && phase === 'lobby') drawLobby();
+      }
+      if (phase === 'done' || ENDED) drawSummary();
+    } catch (e) { /* mạng chập chờn: thử lại lượt sau */ }
+    ticking = false;
+  }
+
+  /* ================= Điều hướng theo trạng thái + giờ máy chủ ================= */
+  function route() {
+    if (ENDED) return toSummary(true);
+    if (S.status !== 'running') return lobby();
+    const t = T(), n = now();
+    if (raceInCountdown(+S.startedAt, OFF)) return countdown();
+    if (n >= t.finalEnd) { ENDED = true; return toSummary(true); }
+    if (n >= t.raceEnd || finTs > 0) return startFinal();
+    if (phase === 'lobby' || phase === 'entry' || phase === 'count') return startRace(true);
+  }
+  function lobby() { phase = 'lobby'; document.body.className = 'game lobby'; drawLobby(true); }
+  let lobMin = false;
+  function drawLobby(force) {
+    if (phase !== 'lobby') return;
+    const L = Object.entries(RO).filter(([, v]) => v && v.name).sort((a, b) => (a[1].joined | 0) - (b[1].joined | 0));
+    let w = $('#lobw'); if (!w || force) { app.innerHTML = '<div class="dxw" id="lobw"></div>'; w = $('#lobw'); }
+    w.classList.toggle('min', lobMin);
+    const tms = nTeams > 0 ? DX.TEAMS.slice(0, nTeams).map((t, i) => `<span class="tm" style="background:${t.c}">${t.e} ${L.filter(([, v]) => DX.teamOf(v) === i).length}</span>`).join('') : '';
+    const me = RO[ME] || {}, mt = myTeam >= 0 ? `<div class="row"><span class="tm" style="background:${DX.TEAMS[myTeam].c}">${DX.TEAMS[myTeam].e} Em thuộc ${teamName(myTeam)}</span></div>` : '';
+    const k = `${lobMin}|${L.length}|${nTeams}|${autoGas}`; if (w.dataset.k === k) return; w.dataset.k = k;
+    if (lobMin) { w.innerHTML = `⏳ Chờ thầy/cô bấm <b>Bắt đầu</b> · ${L.length} bạn đã vào<br><button class="alt" id="lbO" style="margin-top:4px">Mở hướng dẫn</button>`; $('#lbO').onclick = () => { lobMin = false; drawLobby(true); }; return; }
+    w.innerHTML = `<div style="font-size:42px">🏎️</div><h2>Đang chờ xuất phát…</h2>${window.HowTo ? HowTo.block('dua-xe', CODE) : ''}${mt}
+      <div class="keys">Lái xe: <b>←</b> <b>→</b> rẽ · <b>↑</b> ga · <b>↓</b> phanh (hoặc nút trên màn hình). Va <b>chướng ngại</b> sẽ phải trả lời câu hỏi; chạm <b>hộp ❓</b> để tăng tốc!</div>
+      <div class="row"><label><input type="checkbox" id="lbA"${autoGas ? ' checked' : ''}> Ga tự động (chỉ cần lái và phanh)</label></div>
+      ${tms ? `<div class="row">${tms}</div>` : ''}<div class="plist">${L.map(([id, r]) => `<span class="pc${id === ME ? ' me' : ''}">${avOf(r.av)} ${esc(r.name)}</span>`).join('')}</div>
+      <p class="hint">${L.length} bạn đã vào phòng. Em có thể <b>lái thử</b> trong lúc chờ!</p><button class="ego" id="lbM">🚗 Lái thử ngay</button>`;
+    $('#lbM').onclick = () => { lobMin = true; drawLobby(true); };
+    $('#lbA').onchange = e => { autoGas = e.target.checked; LS('dxAutoGas', autoGas); document.body.classList.toggle('ag', autoGas); };
+  }
+  function countdown() {
+    if (phase === 'count') return; phase = 'count'; close_(); app.innerHTML = ''; document.body.className = 'game lobby';
+    CDX = raceCountdown(+S.startedAt, OFF, $('#ovC'), $('#ovCn'), () => { CDX = null; if (!ENDED) startRace(false); });
+  }
+  function startRace(mid) {
+    phase = 'race'; lapSeen = -1; bestLap = 0; app.innerHTML = ''; document.body.className = 'game run';
+    EO.practice = false;
+    if (!mid) { E.reset(); } else if (E.S.dist <= 0) { /* vào muộn: bắt đầu từ vạch xuất phát */ E.reset(); }
+    if (finTs > 0) return startFinal();
+  }
+
+  /* ================= Điều khiển ================= */
+  const KM = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'd', s: 'd', S: 'd', ' ': 'd' };
+  addEventListener('keydown', e => { const k = KM[e.key]; if (!k || phase === 'final' || e.target.tagName === 'INPUT') return; K[k] = 1; e.preventDefault(); Snd.unlock(); });
+  addEventListener('keyup', e => { const k = KM[e.key]; if (k) K[k] = 0; });
+  addEventListener('blur', () => { K.l = K.r = K.u = K.d = 0; });
+  [['bL', 'l'], ['bR', 'r'], ['bB', 'd'], ['bG', 'u']].forEach(([id, k]) => {
+    const b = $('#' + id), on = e => { e.preventDefault(); K[k] = 1; b.classList.add('on'); Snd.unlock(); }, off = e => { e.preventDefault(); K[k] = 0; b.classList.remove('on'); };
+    b.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => b.addEventListener(t, off)); b.addEventListener('contextmenu', e => e.preventDefault());
+  });
+
+  /* ================= Vòng lặp vẽ ================= */
+  let last = 0;
+  function loop(t) {
+    raf = requestAnimationFrame(loop);
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    if (!E) return;
+    const run = phase === 'race' || phase === 'lobby';
+    E.input('l', run && !qOpen && K.l); E.input('r', run && !qOpen && K.r);
+    E.input('u', run && !qOpen && (autoGas ? !K.d : K.u)); E.input('d', run && !qOpen && K.d);
+    if (phase !== 'count') E.step(dt);
+    E.render(phase === 'race' || phase === 'final' ? others(dt) : null, t / 1000);
+    const n = now();
+    if (S && S.status === 'running') {
+      const tm = T();
+      if (phase === 'race' && n >= tm.raceEnd) startFinal();
+      else if ((phase === 'final' || phase === 'done') && n >= tm.finalEnd && !ENDED) { ENDED = true; toSummary(true); }
+      if (phase === 'final') { const f = Math.max(0, Math.min(1, (tm.finalEnd - n) / (tm.finalEnd - tm.raceEnd))); $('#fbar i').style.width = (f * 100) + '%'; }
+    }
+    if (t - lastHud > 120) { lastHud = t; hud(n); }
+    if ((phase === 'race' || phase === 'final') && Date.now() - lastSend > 1000) { lastSend = Date.now(); sendLive(); }
+  }
+  /* icon nhân vật -> ảnh để vẽ lên canvas (lưu đệm theo mã) */
+  const AVIMG = {};
+  function avImg(a) {
+    if (!a) return null; if (AVIMG[a]) return AVIMG[a];
+    const k = AVD[a] ? a : AVLEG[a]; if (!k) return null;
+    const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avH(k).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" '));
+    return (AVIMG[a] = im);
+  }
+  function others(dt) {
+    const out = [], t = Date.now(), age = Math.min(2, (t - LVt) / 1000);
+    for (const id in LV) {
+      if (id === ME) continue; const v = LV[id], r = RO[id]; if (!v || !r || v.fin > 0) continue;
+      const tg = v.s + (v.fl & 1 ? 0 : v.v * age), d = DS[id] = DS[id] || { s: tg };
+      d.s += (tg - d.s) * Math.min(1, dt * 5); if (Math.abs(tg - d.s) > 4000) d.s = tg;
+      const same = myTeam >= 0 && DX.teamOf(r) === myTeam;
+      out.push({ s: d.s, x: v.x, color: DX.carColor(r, nTeams, DX.hash(id)), num: DX.hash(id) % 98 + 1, name: r.name, img: avImg(r.av), tag: same, tcol: same ? '#fde047' : '#fff', brake: !!(v.fl & 1) });
+    }
+    return out;
+  }
+  function myLive() { const s = E.S; return { s: s.dist, x: s.x, v: s.speed, sc, lap: s.lap, fin: finTs, fl: (qOpen || s.mode !== 'run' ? 1 : 0) | (phase === 'final' ? 2 : 0) }; }
+  function sendLive() { fb(DXG('live/' + CODE + '/' + ME), 'PUT', DX.pack(myLive())).catch(() => {}); }
+  let lapSeen = -1, lapT0 = 0, bestLap = 0;
+  function lapFmt(ms) { ms = Math.max(0, ms | 0); const m = ms / 60000 | 0, sec = (ms % 60000) / 1000; return String(m).padStart(2, '0') + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1); }
+  function hud(n) {
+    if (!S) return; const tm = T(), s = E.S;
+    const tl = phase === 'final' ? (tm.finalEnd - n) / 1000 : S.status === 'running' ? (tm.raceEnd - n) / 1000 : +S.raceSec || 420;
+    $('#hTime').textContent = (phase === 'final' ? '🏆 ' : '') + DX.mmss(tl);
+    $('#hLap').textContent = Math.min(EO.laps, s.lap + 1) + '/' + EO.laps;
+    if (s.lap !== lapSeen) { if (lapSeen >= 0 && s.lap > lapSeen) { const d = n - lapT0; if (!bestLap || d < bestLap) bestLap = d; } lapSeen = s.lap; lapT0 = n; }
+    $('#hLapT').textContent = lapFmt(n - lapT0); $('#hBest').textContent = bestLap ? lapFmt(bestLap) : '--:--.-';
+    $('#hSpd').textContent = E.kmh(); $('#nit i').style.width = Math.min(100, (s.nitro || 0) / 4 * 100) + '%';
+    $('#hSc').textContent = '⭐ ' + sc + ' điểm';
+    $('#hStk').textContent = streak > 1 ? '🔥 Chuỗi ' + streak : (phase === 'lobby' ? 'Lái thử · ' : '') + 'WASD / phím mũi tên để lái';
+    $('#hStk').style.display = $('#hStk').textContent ? '' : 'none';
+    const R = DX.liveRank(Object.assign({}, LV, { [ME]: myLive() })), rk = R.indexOf(ME) + 1;
+    $('#hPos').innerHTML = (rk || 1) + '<small>/' + Math.max(1, R.length) + '</small>';
+    drawMap();
+  }
+  function drawMap() {
+    const c = $('#mm').getContext('2d'), w = c.canvas.width, p = 12, m = E.T.map; c.clearRect(0, 0, w, w);
+    c.lineWidth = 5; c.strokeStyle = '#fff9'; c.lineJoin = 'round'; c.beginPath(); m.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](p + q[0] * (w - 2 * p), p + q[1] * (w - 2 * p))); c.closePath(); c.stroke();
+    const dot = (d, col, r) => { const q = E.T.mapAt(((d % E.LEN) + E.LEN) % E.LEN / 200); c.fillStyle = col; c.beginPath(); c.arc(p + q[0] * (w - 2 * p), p + q[1] * (w - 2 * p), r, 0, 7); c.fill(); };
+    if (phase === 'race' || phase === 'final') for (const id in LV) { if (id === ME || !RO[id] || LV[id].fin > 0) continue; dot(LV[id].s, DX.carColor(RO[id], nTeams, DX.hash(id)), 3); }
+    dot(E.S.dist, '#facc15', 6); c.strokeStyle = '#111'; c.lineWidth = 1.5; c.stroke();
+  }
+
+  /* ================= Va chạm → câu hỏi ================= */
+  function save(x) { fb(DXG('players/' + CODE + '/' + ME), 'PATCH', Object.assign({ sc, fs, ok: okN, bad: badN, wq, qn, fqn: fqi }, x || {})).catch(() => {}); }
+  function saveLog() { fb(DXG('logs/' + CODE + '/' + ME), 'PUT', LG).catch(() => {}); }
+  function ask(kind) {
+    if (phase !== 'race' || qOpen || ENDED) return;
+    qOpen = { kind, wrong: 0, i: null }; document.body.classList.add('q'); if (kind === 'ob') Snd.bad(); else Snd.power();
+    present();
+  }
+  function present() {
+    const o = qOpen; if (!o) return;
+    if (o.i == null) o.i = ORD[qn++ % ORD.length];
+    const nq = norm(RAW[o.i]); if (!nq) { o.i = null; return present(); }
+    nq.idx = o.i;
+    const hdr = o.kind === 'box' ? '<div class="dxpre box">🎁 Hộp bí ẩn!<small>Trả lời đúng để phóng nitro và nhận điểm ×' + DX.BOX_MUL + '</small></div>' : '<div class="dxpre">💥 Xe va vào chướng ngại vật!<small>Trả lời đúng để chạy tiếp ngay</small></div>';
+    showQ(nq, ok => onAns(ok), o.wrong ? '<div class="retry">↩️ Chưa đúng rồi. Em trả lời lại để chạy tiếp (không tính điểm, xe bị phạt dừng ' + Math.min(3, o.wrong) + ' giây).</div>' : hdr);
+  }
+  function onAns(ok) {
+    const o = qOpen; if (!o) return;
+    if (phase !== 'race') { qOpen = null; return; }
+    if (!ok) { badN++; if (!o.wrong) wq++; o.wrong++; streak = 0; LG.push({ i: o.i, o: false }); saveLog(); save(); Snd.bad(); return present(); }
+    LG.push({ i: o.i, o: true, r: o.wrong ? 1 : 0 }); saveLog();
+    if (!o.wrong) {
+      okN++; streak++; qn = qn;
+      const gain = Math.round((DX.PT_OK + DX.PT_STREAK * Math.min(streak - 1, 5)) * (o.kind === 'box' ? DX.BOX_MUL : 1)); sc += gain;
+      banner('+' + gain + (streak > 1 ? '  🔥×' + streak : ''), 1300); Snd.step();
+    }
+    save(); qOpen = null; document.body.classList.remove('q'); close_();
+    E.resume(o.wrong ? { hold: Math.min(3, o.wrong) } : { boost: o.kind === 'box' ? 4 : 2.2 });
+  }
+
+  /* ================= Về đích + thử thách cuối ================= */
+  function finish() {
+    if (finTs) return; finTs = now(); sc += DX.PT_LAP; save({ fin: { '.sv': 'timestamp' } }); sendLive(); Snd.win();
+    const R = DX.liveRank(Object.assign({}, LV, { [ME]: myLive() })), rk = R.indexOf(ME) + 1;
+    banner('🏁 VỀ ĐÍCH! Hạng ' + (rk || 1), 2600); close_(); qOpen = null; document.body.classList.remove('q');
+    setTimeout(() => { if (phase === 'race') startFinal(); }, 2800);
+  }
+  function startFinal() {
+    if (phase === 'final' || phase === 'done') return;
+    close_(); qOpen = null; phase = 'final'; app.innerHTML = ''; document.body.className = 'game run q'; E.freeze(1e9);
+    FQ = shuffle(VALID).slice(0, Math.min(+S.fq || 5, VALID.length)); $('#fbar').style.display = 'block'; sendLive();
+    setTimeout(askFinal, 700);
+  }
+  function askFinal() {
+    if (phase !== 'final' || ENDED) return;
+    if (fqi >= FQ.length) return finalDone();
+    const i = FQ[fqi], nq = norm(RAW[i]); if (!nq) { fqi++; return askFinal(); }
+    nq.idx = i;
+    const pre = `<div class="dxpre fin">🏆 Thử thách cuối ${fqi + 1}/${FQ.length} · +${DX.PT_FINAL} điểm mỗi câu đúng<small>Chỉ trả lời một lần. Hết giờ chung là dừng!</small></div>`;
+    showQ(nq, ok => {
+      if (phase !== 'final') return;
+      fqi++; qn++; LG.push({ i, o: ok, f: 1 }); if (ok) { fs += DX.PT_FINAL; fqOk++; Snd.step(); } else Snd.bad();
+      saveLog(); save(); close_(); askFinal();
+    }, pre);
+  }
+  function finalDone() { if (phase === 'done') return; phase = 'done'; close_(); sendLive(); save(); toSummary(false); }
+  function toSummary(force) {
+    clearInterval(CDX); if (CDX) { CDX(); CDX = null; } $('#ovC').style.display = 'none';
+    close_(); qOpen = null; phase = 'done'; cancelAnimationFrame(raf); $('#fbar').style.display = 'none'; document.body.className = '';
+    sumKey = ''; app.innerHTML = '<div class="sum dxsum" id="sumw"></div>'; LPL = 0; LGat = 0; drawSummary(force);
+    if (ENDED) { clearInterval(TI); setTimeout(() => { LPL = 0; drawSummary(); }, 0); fb(DXG('players/' + CODE)).then(p => { PLs = p || {}; drawSummary(); }).catch(() => {}); fb(DXG('logs/' + CODE)).then(l => { LGall = l || {}; drawSummary(); }).catch(() => {}); }
+  }
+
+  /* ================= Tổng kết ================= */
+  async function drawSummary() {
+    if (!$('#sumw')) return;
+    if (Date.now() - LGat > 10000 && !ENDED) { LGat = Date.now(); try { LGall = (await fb(DXG('logs/' + CODE))) || {}; } catch (_) {} }
+    const P = JSON.parse(JSON.stringify(PLs || {}));
+    P[ME] = Object.assign({}, RO[ME] || {}, P[ME] || {}, { sc, fs, ok: okN, bad: badN, wq }); if (finTs > 0 && !(P[ME].fin > 0)) P[ME].fin = finTs;
+    Object.keys(RO).forEach(id => { if (!P[id]) P[id] = Object.assign({ sc: (LV[id] || {}).sc | 0 }, RO[id]); });
+    const R = DX.rank(P), rk = R.findIndex(r => r.id === ME) + 1, mine = R[rk - 1] || {}, md = ['🥇', '🥈', '🥉'], TM = nTeams > 0 ? DX.teams(P, nTeams) : [];
+    const hard = hardList(LGall), qtext = i => { const x = RAW[i]; return ((x && (x.question || x.q || x.template)) || 'Câu ' + (i + 1)).toString().slice(0, 160); };
+    const myT = myTeam >= 0 ? TM.findIndex(x => x.t === myTeam) + 1 : 0, top = R.slice(0, 10);
+    if (rk > 10) top.push(R[rk - 1]);
+    const html = `<div class="card"><h2>${ENDED ? '🏁 Cuộc đua kết thúc!' : '🎉 Em đã hoàn thành!'}</h2>
+      <div class="mine"><span class="pill2">Hạng ${rk <= 3 ? md[rk - 1] : '#' + rk}/${R.length}</span><span class="pill2">⭐ ${mine.total | 0} điểm</span><span class="pill2">🎯 ${acc(mine)}% chính xác</span>${finTs > 0 ? '<span class="pill2">🏁 Về đích</span>' : ''}${myT ? `<span class="pill2">${DX.TEAMS[myTeam].e} ${teamName(myTeam)} hạng ${myT}</span>` : ''}</div>
+      ${ENDED ? '' : '<p class="hint" style="text-align:center">Đang chờ hết giờ chung… bảng xếp hạng tự cập nhật.</p>'}
+      <p class="hint" style="text-align:center">Điểm đua <b>${mine.sc | 0}</b> + thưởng về đích <b>${(DX.finBonus(P)[ME]) | 0}</b> + thử thách cuối <b>${mine.fs | 0}</b> (${fqOk}/${FQ.length || +S.fq || 5} câu đúng)</p>
+      ${TM.length ? `<h3>👥 Xếp hạng đội (điểm trung bình)</h3><table class="sb"><tr><th>#</th><th>Đội</th><th>Điểm TB</th><th>Về đích</th><th>Chính xác</th></tr>${TM.map((x, i) => `<tr class="${x.t === myTeam ? 'me' : ''}"><td>${md[i] || i + 1}</td><td><span class="tm2" style="background:${DX.TEAMS[x.t].c}"></span>${DX.TEAMS[x.t].n} (${x.n})</td><td>${x.avg}</td><td>${x.fin}/${x.n}</td><td>${x.acc}%</td></tr>`).join('')}</table>` : ''}
+      <h3>🏆 Xếp hạng cá nhân</h3><table class="sb"><tr><th>#</th><th>Người chơi</th><th>Điểm</th><th>Đích</th><th>Chính xác</th></tr>${top.map(r => { const i = R.indexOf(r); return `<tr class="${r.id === ME ? 'me' : ''}"><td>${md[i] || i + 1}</td><td>${avOf(r.av)} ${esc(r.name || '')}${nTeams > 0 && DX.teamOf(r) >= 0 ? ' <span class="tm2" style="background:' + DX.TEAMS[DX.teamOf(r)].c + '"></span>' : ''}</td><td>${r.total}</td><td>${r.fin > 0 ? '🏁' : '–'}</td><td>${r.ok | 0}/${(r.ok | 0) + (r.wq | 0)} (${acc(r)}%)</td></tr>`; }).join('')}</table>
+      <p class="hint">Câu trả lời sai phải làm lại; câu làm lại không được tính là câu đúng.</p>
+      <h3>❗ Câu hỏi cần lưu ý (sai nhiều)</h3>${hard.length ? hard.map(x => `<div class="hq"><div>${esc(qtext(x.i))}</div><div class="bar" style="width:${Math.max(4, x.p)}%"></div><span class="hint">${x.wp} bạn làm sai (${x.p}%), tổng ${x.w} lượt sai</span></div>`).join('') : '<p class="hint">Chưa có câu nào bị sai.</p>'}</div>`;
+    if (html !== sumKey) { sumKey = html; const w = $('#sumw'); if (w) w.innerHTML = html; }
+  }
+
+  /* ================= Khởi động ================= */
+  (async function boot() {
+    if (!CODE) return location.replace('../../index.html');
+    app.innerHTML = '<div class="entry"><main class="ecard"><div class="ebadge">🏎️</div><h2>Đang vào phòng…</h2></main></div>';
+    try {
+      const sv = LS('dxGame');
+      if (sv && sv.code === CODE && sv.rt) {
+        RT = sv.rt; ME = sv.id; await fbRefresh(); if (ME !== sv.id) ME = sv.id;
+        const [s, me] = await Promise.all([fb(DXG('sessions/' + CODE)), fb(DXG('players/' + CODE + '/' + ME))]);
+        if (s && s.kicked && s.kicked[ME]) return gone('Em đã bị thầy/cô mời ra khỏi phòng.');
+        if (s && me && me.name) { S = s; await enter(false); return; }
+      }
+      await fbAuth();
+      S = await fb(DXG('sessions/' + CODE));
+      if (!S) return location.replace('../../index.html?code=' + CODE + '&re=1');
+      if (S.status === 'ended') return gone('Cuộc đua này đã kết thúc.');
+      RO = (await fb(DXG('roster/' + CODE))) || {};
+      showEntry();
+    } catch (e) { showEntry(e.message); }
+  })();
+})();
+</script>
+<script id="pause-js">
+/* Toàn màn hình khi chơi; thu nhỏ / thoát toàn màn hình / chuyển tab -> tạm dừng (giống các game khác) */
+(function(){
+var d=document,e=d.documentElement,rq=e.requestFullscreen||e.webkitRequestFullscreen,ex=d.exitFullscreen||d.webkitExitFullscreen,ov,paused=false,miss=0,noFs=false,off=false,was=false;
+var isF=function(){return !!(d.fullscreenElement||d.webkitFullscreenElement)};
+function playing(){try{return !!(window.__racePlaying&&window.__racePlaying())}catch(x){return false}}
+var fb=d.getElementById('bFs');
+function icon(){if(fb)fb.textContent=isF()?'🗗':'⛶'}
+function enter(){try{var p=rq.call(e,{navigationUI:'hide'});if(p&&p.catch)p.catch(function(){})}catch(x){}}
+if(fb&&rq){fb.onclick=function(ev){ev.stopPropagation();if(isF()){off=true;try{ex.call(d)}catch(x){}}else{off=false;enter()}};icon()}
+function onFs(){icon();if(isF())was=true;else if(was)off=true}
+d.addEventListener('fullscreenchange',onFs);d.addEventListener('webkitfullscreenchange',onFs);
+/* chạm lần đầu -> tự vào toàn màn hình (trừ khi em chủ động thoát) */
+if(rq)['pointerdown','click','keydown','touchend'].forEach(function(n){d.addEventListener(n,function(){if(!off&&!isF())enter()},true)});
+
+function mk(){
+ ov=d.createElement('div');ov.id='pzo';
+ ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(15,23,42,.96);color:#fff;text-align:center;padding:24px;font-family:inherit';
+ ov.innerHTML='<div style="font-size:76px;line-height:1">⏸️</div><div style="font-size:30px;font-weight:800">Game đang tạm dừng</div><div style="font-size:17px;opacity:.85;max-width:460px;line-height:1.45">Trò chơi cần chạy ở chế độ toàn màn hình. Bấm nút bên dưới để vào toàn màn hình và chơi tiếp nhé!</div><button type="button" id="pzb" style="margin-top:6px;padding:14px 34px;border:0;border-radius:16px;font-size:22px;font-weight:800;background:#f97316;color:#fff;cursor:pointer;box-shadow:0 5px 0 #c2410c">▶ Chơi tiếp</button>';
+ d.body.appendChild(ov);
+ ov.addEventListener('click',function(ev){ev.stopPropagation();go()});
+}
+function pause(){
+ if(paused||!playing())return;
+ if(!ov)mk();
+ paused=true;ov.style.display='flex';e.classList.add('pz-on');
+ try{if(window.Snd)Snd.suspend()}catch(x){}
+}
+function resume(){
+ if(!paused)return;
+ paused=false;miss=0;if(ov)ov.style.display='none';e.classList.remove('pz-on');
+ try{if(window.Snd)Snd.resume()}catch(x){}
+}
+function go(){
+ off=false;
+ if(!rq||isF()){resume();return}
+ try{var p=rq.call(e,{navigationUI:'hide'});if(p&&p.then)p.then(resume,function(){noFs=true;resume()});else resume()}catch(x){noFs=true;resume()}
+}
+var st=d.createElement('style');st.textContent='html.pz-on *{animation-play-state:paused!important}';d.head.appendChild(st);
+d.addEventListener('visibilitychange',function(){if(d.hidden)pause()});
+window.addEventListener('pagehide',pause);
+function chk(){
+ if(!rq||noFs||paused||!playing()){miss=0;return}
+ if(isF()){miss=0;return}
+ if(++miss>=2)pause()
+}
+d.addEventListener('fullscreenchange',function(){if(!isF())chk()});
+d.addEventListener('webkitfullscreenchange',function(){if(!isF())chk()});
+setInterval(chk,700);
+['keydown','keyup','keypress'].forEach(function(n){window.addEventListener(n,function(ev){if(paused){ev.stopImmediatePropagation();ev.preventDefault()}},true)});
+})();
+</script>
+</body>
+</html>

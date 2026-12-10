@@ -483,7 +483,7 @@ function replay(S_,mv){const L=TEAML(S_),TS={},loc={},home={},log=[],ec={};let o
  /* Khiên/kiếm là của CẢ ĐỘI (tối đa MAXV mỗi loại); mỗi người trả lời đúng thì cộng vào kho chung */
  for(const[k,v]of mv){if(over)break;if(!v||typeof v!='object')continue;const A=home[v.p];if(!A||(TS[A].out&&v.k!='c'))continue;const a=TS[A];
   if(v.k=='d'||v.k=='a'){const n=v.n==2?2:1,f=v.k=='d'?'def':'atk',o0=a[f];a[f]=Math.min(MAXV,a[f]+n);log.push({key:k,kind:v.k,A,p:v.p,n:a[f]-o0});continue}
-  if(v.k=='c'){if(loc[v.p]!=A){ec[v.p]=(ec[v.p]|0)+1;if(ec[v.p]>=ESCN){const J=loc[v.p];loc[v.p]=A;ec[v.p]=0;TS[A].out=false;log.push({key:k,kind:'esc',A,B:J,p:v.p,q:v.p})}}continue}
+  if(v.k=='c'){if(loc[v.p]!=A){ec[v.p]=(ec[v.p]|0)+1;if(ec[v.p]>=ESCN){const J=loc[v.p];loc[v.p]=A;ec[v.p]=0;TS[A].out=false;const d0=TS[A].def;TS[A].def=Math.min(MAXV,d0+1);log.push({key:k,kind:'esc',A,B:J,p:v.p,q:v.p,n:TS[A].def-d0})}}continue}
   if(v.k!='x')continue;const to=v.to,b=TS[to];if(!b||b.out||to==A||a.atk<1)continue;
   const r=hs(k),jl=jail(to),cs=castle(to);if(b.def<=0&&!jl.length&&!cs.length)continue;
   a.atk--;const e={key:k,kind:'block',A,B:to,p:v.p};
@@ -508,7 +508,7 @@ function evText(e,S_,P){const T=S_.teams||{},tn=id=>T[id]?T[id].em+' <b>'+esc(T[
  if(e.kind=='cap')return `⚔️ ${tn(e.A)} bắt được ${pn(e.q)} của ${tn(e.B)}!`;
  if(e.kind=='free')return `🔓 ${tn(e.A)} đánh vào ${tn(e.B)} và giải cứu ${pn(e.q)}!`;
  if(e.kind=='fall')return `🏴 ${tn(e.B)} đã sụp đổ! ${pn(e.q)} bị ${tn(e.A)} bắt.`;
-  if(e.kind=='esc')return `🏃 ${pn(e.q)} của ${tn(e.A)} đã trốn thoát khỏi ${tn(e.B)}!`;return ''}
+  if(e.kind=='esc')return `🏃 ${pn(e.q)} của ${tn(e.A)} đã trốn thoát khỏi ${tn(e.B)}!${e.n?' Đội nhận thêm 🛡️ +1 khiên.':''}`;return ''}
 function teamRows(S_,R,P,me){return rankT(R).map((r,i)=>{const t=r.t,mem=t.m.map(p=>{const inC=R.loc[p]==t.id;return `<span class="tm${inC?'':' gone'}" title="${esc((P[p]||{}).name||'')}${inC?'':' (bị giam)'}">${avH((P[p]||{}).av,'26px')}<small class="tmn">${inC?'':'⛓️ '}${esc((P[p]||{}).name||'…')}</small></span>`}).join('');
   return `<tr class="${t.id==me?'mine':''}${r.s.out?' dead':''}"><td>${RANK_MD[i]||i+1}</td><td><span style="color:${t.col};font-weight:800">${t.em} ${esc(t.name)}</span><div>${mem}</div></td><td>👥 ${r.c}</td><td>⛓️ ${r.j}</td><td><b>${r.c+r.j}</b></td><td>🛡️${r.s.def} ⚔️${r.s.atk}</td><td>${r.s.out?'💀':'🟢'}</td></tr>`}).join('')}
 const TEAMHEAD='<tr><th>#</th><th>Vương quốc</th><th title="Nhân vật còn trong thành">Thành</th><th title="Tù binh đang giam">Giam</th><th title="Thành viên trong thành + tù binh">Tổng</th><th>Lượt</th><th></th></tr>';
@@ -529,7 +529,7 @@ const RULES_HTML=`<div style="text-align:left;line-height:1.5"><h3 style="text-a
 <li>💀 Đội bị bắt hết nhân vật trong thành thì <b>sụp đổ</b>, nhưng người bị giam vẫn có thể trốn thoát để hồi sinh vương quốc.</li>
 <li>⏰ Trận đấu chỉ kết thúc khi <b>hết giờ</b> hoặc <b>admin kết thúc</b>. Xếp hạng theo <b>tổng số thành viên (trong thành) + tù binh</b> đang giữ.</li>
 </ul><b>✨ Luật bổ sung:</b><ul style="padding-left:18px;margin:6px 0">
-<li>🏃 <b>Trốn thoát:</b> bạn bị bắt có cơ hội tự thoát – trả lời đúng <b>3 câu</b> (tính từ lần trả lời đầu của mỗi câu) là tự thoát về thành và tiếp tục chơi. Đội đang giữ em sẽ được báo là em đã trốn thoát. Đồng đội cũng có thể tấn công để cứu em!</li>
+<li>🏃 <b>Trốn thoát:</b> bạn bị bắt có cơ hội tự thoát – trả lời đúng <b>3 câu</b> (tính từ lần trả lời đầu của mỗi câu) là tự thoát về thành, <b>cả đội được thưởng +1 🛡️ khiên</b> và em tiếp tục chơi. Đội đang giữ em sẽ được báo là em đã trốn thoát. Đồng đội cũng có thể tấn công để cứu em!</li>
 </ul></div><button onclick="close_()" style="width:100%">Đã hiểu ▶</button>`;
 
 
@@ -614,7 +614,7 @@ function reward(n){const ts=R&&MYT?R.TS[MYT]:null,cd=!ts||ts.def<MAXV,ca=!ts||ts
 /* Người bị giam: mỗi câu đúng (lần đầu) được ghi 1 'c' vào nhật ký; đủ ESCN câu thì replay cho tự do */
 async function escOk(){if(LOCK)return;LOCK=true;modal('<div class="big pop">⏳</div><p>Đang ghi nhận…</p>');
  try{await post({k:'c'});await mvPoll(CODE);refresh();const n=R.esc[ME]|0,free=R.loc[ME]==MYT;
-  if(free)modal(`<div class="big pop">🏃</div><h3>Trốn thoát thành công!</h3><p>Em đã trả lời đúng ${ESCN} câu và trở về thành của đội.</p><button onclick="close_();view()" style="width:100%">Về thành ▶</button>`);
+  if(free)modal(`<div class="big pop">🏃</div><h3>Trốn thoát thành công!</h3><p>Em đã trả lời đúng ${ESCN} câu và trở về thành của đội.</p><p>🛡️ Đội em được thưởng <b>+1 khiên</b> nhờ em trốn thoát!${R&&MYT&&R.TS[MYT]&&R.TS[MYT].def>=MAXV?' (khiên đã đầy '+MAXV+'/'+MAXV+')':''}</p><button onclick="close_();view()" style="width:100%">Về thành ▶</button>`);
   else modal(`<div class="big pop">🎉</div><h3>Chính xác!</h3><div class="pbar">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div><p>Đã đúng ${n}/${ESCN} câu – còn ${ESCN-n} câu nữa để trốn thoát.</p><button onclick="LOCK=false;startQ()" style="width:100%">Câu tiếp theo ▶</button><button class="alt" onclick="close_();view()" style="width:100%;margin-top:6px">Để sau</button>`)}catch(e){moveErr(e)}LOCK=false}
 async function post(m){const r=await fb(G('moves/'+CODE),'POST',{...m,p:ME,t:{'.sv':'timestamp'}});MV.set(r.name,{...m,p:ME});return r.name}
 function moveErr(e){modal(`<h3>⚠️ Không gửi được hành động</h3><p class="hint">${esc(e.message)}</p><button onclick="close_();view()">Đóng</button>`)}

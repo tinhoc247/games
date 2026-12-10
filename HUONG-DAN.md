@@ -11,6 +11,7 @@ games/
   doi-vang/       Đổi Vàng          (index.html, admin.html)
   bao-ve/         Bảo vệ vương quốc (index.html, admin.html, cau-hoi-mau.xlsx)
   chay-dua/       Chạy đua (index.html, admin.html, race*.js/css) – xem games/chay-dua/HUONG-DAN.md, CẦN thêm Rules cho nhánh race
+  dua-xe/         Đua xe 3D (index.html, admin.html, dx-*.js) – xem games/dua-xe/HUONG-DAN.md, CẦN thêm Rules cho nhánh dx (file firebase-rules-full.json đã có sẵn)
   tank-war/       Tank War (index.html, admin.html) – xem games/tank-war/HUONG-DAN.md, CẦN thêm Rules cho nhánh tank (dùng lại file của chay-dua)
 ```
 

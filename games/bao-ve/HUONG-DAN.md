@@ -81,5 +81,8 @@ Luật bổ sung đã thêm: 🔥 combo 3 câu đúng liên tiếp thưởng g�
 - **Vương quốc sụp đổ** (hết người trong thành) vẫn có thể hồi sinh: thành viên bị giam trả lời đúng 3 câu hoặc được cứu thì đội hoạt động lại.
 - **Xếp hạng:** theo **tổng = thành viên trong thành + tù binh đang giữ** (hòa thì xét số người trong thành, rồi khiên+kiếm). Bảng có thêm cột **Tổng**.
 
+## Cập nhật bản 10
+- **Trốn thoát được thưởng khiên:** khi một người bị bắt tự trốn thoát (đúng đủ `ESCN` = 3 câu), đội của người đó nhận ngay **+1 🛡️ khiên** vào kho chung (không vượt tối đa `MAXV` = 5). Được cứu bởi đồng đội tấn công thì không có thưởng này. Thông báo trốn thoát hiển thị thêm dòng thưởng.
+
 ## Font chung
 Tất cả game dùng chung font **Be Vietnam Pro** trong thư mục `fonts/` ở gốc (file `fonts/vn-font.css`). Khi đưa lên hosting phải đưa cả thư mục `fonts` cùng cấp với `games/`. Muốn đổi font cho mọi game thì sửa `fonts/vn-font.css`.

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head><script src="../../quota.js"></script><script src="../../lock.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Đua xe 3D – Điều khiển</title>
+<link rel="stylesheet" href="../chay-dua/race.css">
+<link rel="stylesheet" href="../../fonts/vn-font.css">
+<style>
+body{overflow:auto;background:#0b1220}body.adm .scene{display:none}
+#app{height:auto;min-height:100%;overflow:visible}
+.top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:rgba(15,23,42,.92);color:#fff}
+.top h1{margin:0;font-size:20px;flex:1;min-width:160px}
+.top .code{font-size:30px;font-weight:900;letter-spacing:6px;color:#fde047;background:#ffffff18;padding:2px 14px;border-radius:12px}
+.top .st{padding:3px 12px;border-radius:99px;font-weight:800;background:#ffffff22}
+.top button{padding:8px 14px;font-size:15px}
+.wrapA{max-width:none;margin:0 auto;padding:12px;display:grid;grid-template-columns:minmax(0,2.4fr) minmax(300px,1fr);gap:12px;align-items:start}
+@media(max-width:960px){.wrapA{grid-template-columns:1fr}}
+.panel{background:rgba(255,255,255,.96);border-radius:20px;padding:14px 16px;box-shadow:0 8px 24px #0003;margin-bottom:12px}
+.panel h3{margin:0 0 8px;color:#0f172a}
+.big2{font-size:clamp(34px,6vw,64px);font-weight:900;text-align:center;color:#c2410c}
+.lb{display:flex;flex-direction:column;gap:5px;max-height:calc(100vh - 150px);overflow:auto}
+.lr{position:relative;display:grid;grid-template-columns:34px 30px minmax(90px,1.2fr) 3fr 64px 40px;gap:8px;align-items:center;padding:5px 8px;border-radius:12px;background:#f1f5f9;font-weight:800;transition:background .3s}
+.lr.fin{background:#dcfce7}.lr.q{background:#fee2e2}.lr.f{background:#ede9fe}
+.lr .n{text-align:center}.lr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:default}
+.lr .bar{height:14px;border-radius:8px;background:#cbd5e1;overflow:hidden;position:relative}.lr .bar i{display:block;height:100%;border-radius:8px;transition:width 1s linear}
+.lr .sc{text-align:right;color:#92400e}.lr .st2{text-align:center}
+.lr .kk{position:absolute;right:-4px;top:-6px;display:none;cursor:pointer;color:#fff;background:#ef4444;width:20px;height:20px;border-radius:50%;place-items:center;font-size:12px}
+.lr:hover .kk{display:grid}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.tb2{width:100%;border-collapse:collapse}.tb2 td,.tb2 th{padding:5px 6px;border-bottom:1px solid #e5e7eb;text-align:left}
+.feed{max-height:30vh;overflow:auto;font-size:15px}.feed div{padding:4px 0;border-bottom:1px solid #e5e7eb}
+.lg{min-height:100vh;display:grid;place-items:center;padding:16px;position:relative;z-index:2}
+.lg form{width:100%;max-width:380px;background:#fff;border-radius:22px;padding:26px 22px;text-align:center;box-shadow:0 10px 30px #0004}
+.lg h2{margin:0 0 14px;color:#c2410c}
+.dash{position:fixed;left:8px;bottom:8px;z-index:50;background:rgba(20,33,61,.82);color:#fff;font:600 12px/1 system-ui,sans-serif;padding:7px 10px;border-radius:8px;text-decoration:none}
+.phs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}.phs span{padding:3px 10px;border-radius:99px;background:#e2e8f0;font-weight:800;font-size:13px}.phs .on{background:#fde047}
+</style></head>
+<body class="adm">
+<div id="app"></div><div id="toast"></div>
+<div class="ov" id="ovC"><div class="cnt" id="ovCn">3</div></div>
+<div class="tools"><button id="bSnd" title="Bật/tắt âm thanh">🔊</button><button id="bFs" title="Toàn màn hình">⛶</button></div>
+<a class="dash" href="../../admin.html" title="Về dashboard chung">⌂ Dashboard chung</a>
+<script>window.APPMODE = 'admin';</script>
+<script src="../../vk.js"></script>
+<script src="../chay-dua/race.js"></script>
+<script src="dx-engine.js"></script>
+<script src="dx-common.js"></script>
+<script>
+(function () {
+  'use strict';
+  const qs = new URLSearchParams(location.search), CTL = String(qs.get('ctl') || '').toUpperCase(), REP = String(qs.get('rep') || '').toUpperCase(), CODE = CTL || REP, app = $('#app');
+  let S = null, RO = {}, PL = {}, LV = {}, QS = [], LGall = {}, TI = null, LEN = 1, shell = '', FEED = [], finSeen = new Set(), ending = false, tk = 0;
+  $('#bSnd').textContent = Snd.mute ? '🔇' : '🔊'; $('#bSnd').onclick = () => { $('#bSnd').textContent = Snd.toggle() ? '🔇' : '🔊'; };
+  $('#bFs').onclick = () => { const d = document, e = d.documentElement; if (d.fullscreenElement) d.exitFullscreen(); else (e.requestFullscreen || (() => {})).call(e); };
+  const stored = () => { try { const j = JSON.parse(localStorage.getItem('hubPwL') || 'null'); if (j && j.p && j.t > Date.now()) return j.p; } catch (_) {} try { return sessionStorage.getItem('hubPw'); } catch (_) { return null; } };
+  const keep = pw => { try { sessionStorage.setItem('hubPw', pw); localStorage.setItem('hubPwL', JSON.stringify({ p: pw, t: Date.now() + 432e5 })); } catch (_) {} };
+  function toast(t) { const d = document.createElement('div'); d.textContent = t; $('#toast').appendChild(d); setTimeout(() => d.remove(), 4000); }
+  function login(msg) {
+    app.innerHTML = `<div class="lg"><form id="f"><h2>🏎️ Đua xe 3D – Admin</h2><span class="pww"><input class="fld" id="pw" type="password" placeholder="Mật khẩu admin" autocomplete="current-password"></span>
+      <div class="err" id="er">${esc(msg || '')}</div><button class="ego" id="go">Đăng nhập</button></form></div>`;
+    $('#f').onsubmit = async e => { e.preventDefault(); ADMPW = $('#pw').value; $('#er').textContent = ''; try { TOK = null; await fbAuth(); keep(ADMPW); start(); } catch (x) { $('#er').textContent = x.message; } };
+    $('#pw').focus();
+  }
+  async function start() {
+    if (!CODE) return location.replace('../../admin.html');
+    try {
+      S = await fb(DXG('sessions/' + CODE));
+      if (!S) { app.innerHTML = '<div class="lg"><form><h2>Không tìm thấy phòng ' + esc(CODE) + '</h2><button class="ego" type="button" onclick="location.href=\'../../admin.html\'">Về dashboard</button></form></div>'; return; }
+      try { QS = JSON.parse((await fb(DXG('quiz/' + CODE))) || '[]'); } catch (_) { QS = []; }
+      try { LEN = DXE.buildTrack(+S.seed || 12345, +S.laps || 3).len; } catch (_) {}
+      await tick(true); TI = setInterval(tick, 1500);
+    } catch (e) { app.innerHTML = '<div class="lg"><form><h2>Lỗi</h2><p class="err">' + esc(e.message) + '</p></form></div>'; }
+  }
+  const now = () => Date.now();
+  async function tick(first) {
+    try {
+      tk++;
+      const run = S && S.status === 'running', ended = S && S.status === 'ended';
+      const [s, ro, lv, pl] = await Promise.all([fb(DXG('sessions/' + CODE)), (first || tk % 3 === 0 || !run) ? fb(DXG('roster/' + CODE)) : null, run ? fb(DXG('live/' + CODE)) : null, (first || tk % 2 === 0 || !run) ? fb(DXG('players/' + CODE)) : null]);
+      if (!s) return; S = s; if (ro) RO = ro; if (pl) PL = pl;
+      if (lv) { const o = {}; Object.keys(lv).forEach(k => { const u = DX.unpack(lv[k]); if (u) o[k] = u; }); LV = o; }
+      if (S.status === 'ended' && Date.now() - (window.LGt || 0) > 8000) { window.LGt = Date.now(); try { LGall = (await fb(DXG('logs/' + CODE))) || {}; PL = (await fb(DXG('players/' + CODE))) || PL; } catch (_) {} }
+      else if (run && Date.now() - (window.LGt || 0) > 15000) { window.LGt = Date.now(); try { LGall = (await fb(DXG('logs/' + CODE))) || {}; } catch (_) {} }
+      /* tự kết thúc khi hết giờ thử thách cuối */
+      if (CTL && S.status === 'running' && !ending && S.startedAt && now() > DX.times(S).finalEnd + 8000) { ending = true; endRace(true); }
+      Object.keys(PL).forEach(id => { const r = PL[id]; if (r && r.fin > 0 && !finSeen.has(id)) { finSeen.add(id); if (!first) { FEED.unshift('🏁 ' + avOf(r.av) + ' <b>' + esc(r.name) + '</b> về đích!'); Snd.cheer && Snd.cheer(2, .08); } } });
+      draw();
+    } catch (e) { /* thử lại */ }
+  }
+  async function startRace() {
+    if (!Object.keys(RO).length && !confirm('Chưa có người chơi nào trong phòng. Vẫn bắt đầu?')) return;
+    try {
+      const t0 = Date.now(), r = await fb(DXG('sessions/' + CODE), 'PATCH', { status: 'running', startedAt: { '.sv': 'timestamp' } }), t1 = Date.now();
+      const sa = r && +r.startedAt > 0 ? +r.startedAt : Date.now(), off = r && +r.startedAt > 0 ? sa - (t0 + t1) / 2 : 0;
+      S.status = 'running'; S.startedAt = sa; draw(); raceCountdown(sa, off, $('#ovC'), $('#ovCn'), () => {});
+    } catch (e) { toast(e.message); }
+  }
+  async function skipFinal() {
+    if (!S.startedAt) return; const go = +S.startedAt + DX.CD, sec = Math.max(1, Math.ceil((Date.now() - go) / 1000));
+    if (!confirm('Kết thúc giai đoạn đua ngay bây giờ và chuyển cả lớp sang THỬ THÁCH CUỐI?')) return;
+    try { await fb(DXG('sessions/' + CODE), 'PATCH', { raceSec: sec }); S.raceSec = sec; draw(); toast('Cả lớp chuyển sang thử thách cuối.'); } catch (e) { toast(e.message); }
+  }
+  async function endRace(auto) {
+    if (!auto && !confirm('Kết thúc hẳn và hiện bảng tóm tắt cho tất cả?')) return;
+    try { await fb(DXG('sessions/' + CODE), 'PATCH', { status: 'ended', endedAt: { '.sv': 'timestamp' } }); S.status = 'ended'; Snd.win(); draw(); } catch (e) { toast(e.message); }
+  }
+  async function kick(id) {
+    const r = RO[id]; if (!r || !confirm('Mời ' + r.name + ' ra khỏi phòng?')) return;
+    try {
+      await fb(DXG('sessions/' + CODE + '/kicked/' + id), 'PUT', { name: String(r.name || '').slice(0, 40), at: { '.sv': 'timestamp' } });
+      await fb(DXG('players/' + CODE + '/' + id), 'DELETE'); await fb(DXG('roster/' + CODE + '/' + id), 'DELETE'); await fb(DXG('live/' + CODE + '/' + id), 'DELETE').catch(() => {});
+      delete RO[id]; delete PL[id]; delete LV[id]; draw(); toast('Đã mời ' + r.name + ' ra khỏi phòng.');
+    } catch (e) { toast(e.message); }
+  }
+  const link = () => { const u = new URL('../../index.html', location.href); u.searchParams.set('code', CODE); return u.href; };
+  async function copy(t) { try { await navigator.clipboard.writeText(t); toast('Đã chép: ' + t); } catch (_) { prompt('Chép link này:', t); } }
+  const merged = () => { const P = {}; Object.keys(RO).forEach(id => { P[id] = Object.assign({ sc: (LV[id] || {}).sc | 0 }, RO[id], PL[id] || {}); if (S.status !== 'ended' && LV[id]) P[id].sc = Math.max(P[id].sc | 0, LV[id].sc | 0); }); return P; };
+  function csv() {
+    const P = merged(), R = DX.rank(P), nT = +S.teams | 0, rows = [['Hạng', 'Tên', 'Đội', 'Tổng điểm', 'Điểm đua', 'Thưởng về đích', 'Thử thách cuối', 'Về đích', 'Câu đúng', 'Câu sai (lượt)', 'Chính xác %']], fbn = DX.finBonus(P);
+    R.forEach((r, i) => rows.push([i + 1, r.name, nT && DX.teamOf(r) >= 0 ? DX.TEAMS[DX.teamOf(r)].n : '', r.total, r.sc | 0, fbn[r.id] | 0, r.fs | 0, r.fin > 0 ? 'Có' : 'Chưa', r.ok | 0, r.bad | 0, acc(r)]));
+    const b = new Blob(['﻿' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'dua-xe-' + CODE + '.csv'; a.click();
+  }
+  function phaseTxt() {
+    if (!S.startedAt || S.status === 'waiting') return ['', ''];
+    const t = DX.times(S), n = now();
+    if (S.status === 'ended') return ['Đã kết thúc', 'end'];
+    if (n < t.go) return ['Đếm ngược…', 'cd'];
+    if (n < t.raceEnd) return ['🏎️ Đua · còn ' + DX.mmss((t.raceEnd - n) / 1000), 'race'];
+    if (n < t.finalEnd) return ['🏆 Thử thách cuối · còn ' + DX.mmss((t.finalEnd - n) / 1000), 'fin'];
+    return ['Hết giờ', 'end'];
+  }
+  function draw() {
+    if (!S) return; const st = S.status, ended = st === 'ended', nT = +S.teams | 0;
+    const key = [st, S.title, CTL, nT].join('|');
+    if (key !== shell) {
+      shell = key;
+      const btns = CTL ? (st === 'waiting' ? '<button class="gr" id="bS">▶ Bắt đầu cuộc đua</button>' : st === 'running' ? '<button class="alt" id="bF">⏭ Sang thử thách cuối</button><button class="rd" id="bE">⏹ Kết thúc</button>' : '') : '';
+      const stTxt = { waiting: '⏳ Đang chờ', running: '🏃 Đang diễn ra', ended: '🏁 Đã kết thúc' }[st] || st;
+      app.innerHTML = `<div class="top"><h1>🏎️ ${esc(S.title || 'Đua xe 3D')}</h1><span class="code">${esc(CODE)}</span><span class="st">${stTxt}</span><span class="st" id="cnt"></span>
+        <span class="st">${+S.laps || 3} vòng · ${Math.round((+S.raceSec || 420) / 60 * 10) / 10}′ đua + ${Math.round((+S.finalSec || 120) / 60 * 10) / 10}′ cuối${nT ? ' · ' + nT + ' đội' : ''}</span>
+        <button class="alt" id="bL">🔗 Chép link</button>${btns}${ended ? '<button class="alt" id="bC">⬇ CSV</button>' : ''}</div>
+        <div class="wrapA"><div><div class="panel"><h3 id="mh">${ended ? '🏆 Kết quả' : '📊 Bảng đua trực tiếp'}</h3><div class="lb" id="lb"></div></div></div>
+        <div>${st === 'waiting' ? `<div class="panel"><h3>Mời học sinh vào</h3><div class="big2">${esc(CODE)}</div><p class="hint" style="text-align:center">Học sinh mở trang chủ và nhập mã này, hoặc gửi link:<br><b style="word-break:break-all">${esc(link())}</b></p></div>` : ''}
+        <div class="panel" id="tmP"></div><div class="panel"><h3>📣 Diễn biến</h3><div class="feed" id="feed"></div></div>
+        ${ended ? '<div class="panel" id="hqP"></div>' : ''}</div></div>`;
+      $('#bL').onclick = () => copy(link()); if ($('#bS')) $('#bS').onclick = startRace; if ($('#bE')) $('#bE').onclick = () => endRace(); if ($('#bF')) $('#bF').onclick = skipFinal; if ($('#bC')) $('#bC').onclick = csv;
+    }
+    const ph = phaseTxt(); $('#cnt').textContent = ph[0]; $('#cnt').style.display = ph[0] ? '' : 'none';
+    const P = merged(), R = DX.rank(P), tot = LEN * (+S.laps || 3), md = ['🥇', '🥈', '🥉'];
+    const lb = $('#lb');
+    if (!R.length) lb.innerHTML = '<p class="hint">Chưa có người chơi. Gửi mã hoặc link cho học sinh.</p>';
+    else {
+      /* đang đua: xếp theo thứ hạng trên đường; sau đó theo điểm */
+      const order = ended || ph[1] === 'fin' ? R.map(r => r.id) : DX.liveRank(Object.assign({}, ...R.map(r => ({ [r.id]: LV[r.id] || { s: 0, fin: 0, sc: 0, fl: 0, lap: 0 } })))).filter(id => P[id]);
+      lb.innerHTML = order.map((id, i) => { const r = P[id], v = LV[id] || { s: 0, fl: 0, lap: 0 }, p = r.fin > 0 || v.fin > 0 ? 1 : Math.min(1, v.s / tot), t = DX.teamOf(r), col = nT && t >= 0 ? DX.TEAMS[t].c : '#3b82f6', total = R.find(x => x.id === id).total;
+        return `<div class="lr${r.fin > 0 ? ' fin' : ''}${v.fl & 1 && !(r.fin > 0) ? ' q' : ''}${v.fl & 2 ? ' f' : ''}"><span class="n">${md[i] || i + 1}</span><span>${avOf(r.av)}</span><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span>
+          <span class="bar"><i style="width:${(p * 100).toFixed(1)}%;background:${col}"></i></span><span class="sc">${total}</span><span class="st2">${r.fin > 0 ? '🏁' : v.fl & 2 ? '🏆' : v.fl & 1 ? '❓' : v.lap ? 'V' + (v.lap + 1) : ''}</span>${CTL && !ended ? `<i class="kk" data-k="${id}" title="Mời ra khỏi phòng">✕</i>` : ''}</div>`; }).join('');
+      lb.onclick = e => { const k = e.target.dataset && e.target.dataset.k; if (k) kick(k); };
+    }
+    const TM = nT ? DX.teams(P, nT) : [];
+    $('#tmP').innerHTML = nT ? `<h3>👥 Đội (điểm trung bình)</h3><table class="tb2">${TM.map((x, i) => `<tr><td>${md[i] || i + 1}</td><td><span class="dot" style="background:${DX.TEAMS[x.t].c}"></span>${DX.TEAMS[x.t].n} (${x.n})</td><td><b>${x.avg}</b></td><td>🏁 ${x.fin}/${x.n}</td></tr>`).join('') || '<tr><td>Chưa có đội</td></tr>'}</table>` : `<h3>👥 ${R.length} người chơi</h3><p class="hint">Đua cá nhân (không chia đội).</p>`;
+    $('#feed').innerHTML = FEED.slice(0, 40).map(x => '<div>' + x + '</div>').join('') || '<p class="hint">Chưa có diễn biến.</p>';
+    if (ended && $('#hqP')) {
+      const hard = hardList(LGall), qt = i => ((QS[i] && (QS[i].question || QS[i].q || QS[i].template)) || 'Câu ' + (i + 1)).toString().slice(0, 140);
+      $('#hqP').innerHTML = '<h3>❗ Câu hỏi sai nhiều</h3>' + (hard.length ? hard.map(x => `<div class="hq"><div>${esc(qt(x.i))}</div><span class="hint">${x.wp} bạn làm sai (${x.p}%), ${x.w} lượt sai</span></div>`).join('') : '<p class="hint">Chưa có câu nào bị sai.</p>');
+    }
+  }
+  const pw = stored();
+  if (!CODE) location.replace('../../admin.html');
+  else if (pw) { ADMPW = pw; fbAuth().then(start).catch(e => login(e.message)); } else login();
+})();
+</script>
+</body>
+</html>

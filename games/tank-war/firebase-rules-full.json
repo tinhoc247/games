@@ -322,6 +322,63 @@
     "patches": {
       ".read": true,
       ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'"
+    },
+    "dx": {
+      "sessions": {
+        ".read": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'",
+        ".indexOn": [
+          "lib"
+        ],
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'"
+        }
+      },
+      "quiz": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'"
+        }
+      },
+      "roster": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'",
+          "$id": {
+            ".write": "auth != null && auth.uid === $id && root.child('dx/sessions/' + $code + '/status').exists()",
+            ".validate": "newData.child('name').exists() && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 40 && (!newData.child('team').exists() || (newData.child('team').isNumber() && newData.child('team').val() >= -1 && newData.child('team').val() <= 5))"
+          }
+        }
+      },
+      "live": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'",
+          "$id": {
+            ".write": "auth != null && auth.uid === $id && root.child('dx/sessions/' + $code + '/status').exists()",
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          }
+        }
+      },
+      "players": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'",
+          "$id": {
+            ".write": "auth != null && auth.uid === $id && root.child('dx/sessions/' + $code + '/status').exists()",
+            ".validate": "newData.child('name').exists() && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 40 && (!newData.child('team').exists() || (newData.child('team').isNumber() && newData.child('team').val() >= -1 && newData.child('team').val() <= 5)) && (!newData.child('sc').exists() || (newData.child('sc').isNumber() && newData.child('sc').val() >= 0 && newData.child('sc').val() <= 50000)) && (!newData.child('fs').exists() || (newData.child('fs').isNumber() && newData.child('fs').val() >= 0 && newData.child('fs').val() <= 10000)) && (!newData.child('ok').exists() || (newData.child('ok').isNumber() && newData.child('ok').val() >= 0 && newData.child('ok').val() <= 100000)) && (!newData.child('bad').exists() || (newData.child('bad').isNumber() && newData.child('bad').val() >= 0 && newData.child('bad').val() <= 100000)) && (!newData.child('wq').exists() || (newData.child('wq').isNumber() && newData.child('wq').val() >= 0 && newData.child('wq').val() <= 100000)) && (!newData.child('qn').exists() || (newData.child('qn').isNumber() && newData.child('qn').val() >= 0 && newData.child('qn').val() <= 100000)) && (!newData.child('fqn').exists() || (newData.child('fqn').isNumber() && newData.child('fqn').val() >= 0 && newData.child('fqn').val() <= 100)) && (!newData.child('fin').exists() || (newData.child('fin').isNumber() && (newData.child('fin').val() === data.child('fin').val() || newData.child('fin').val() === now)))"
+          }
+        }
+      },
+      "logs": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'",
+          "$id": {
+            ".write": "auth != null && auth.uid === $id && root.child('dx/sessions/' + $code + '/status').exists()"
+          }
+        }
+      }
     }
   }
 }

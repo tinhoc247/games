@@ -190,6 +190,32 @@
       }
     }
     ,{
+      id: 'dua-xe', name: 'Đua xe 3D', icon: '🏎️', tone: '#0EA5E9',
+      tags: [['🌐', 'Online: 45–50 bạn đua cùng lúc'], ['🏎️', 'Lái xe 3D nhìn từ phía sau'], ['💥', 'Va chướng ngại: trả lời để chạy tiếp'], ['🎁', 'Hộp ❓ tăng tốc'], ['👥', 'Đua cá nhân + đồng đội'], ['🏆', 'Thử thách cuối 10 phút']],
+      blurb: 'Cả lớp (tới 50 bạn) cùng lái xe trên một đường đua 3D nhìn từ phía sau xe: tự điều khiển hướng và tốc độ, va chướng ngại thì phải trả lời câu ôn tập (giống Chạy đua) mới chạy tiếp, chạm hộp ❓ để tăng tốc. Về đích rồi làm Thử thách cuối. Tính điểm cá nhân và điểm đội, tổng cộng khoảng 10 phút.',
+      dir: 'games/dua-xe/', ns: 'dx/',
+      match: k => !!k.game,
+      options: [
+        { key: 'laps', label: 'Số vòng đua', type: 'number', def: 3, min: 1 },
+        { key: 'raceMin', label: 'Thời gian đua (phút)', type: 'number', def: 7, min: 1 },
+        { key: 'finalMin', label: 'Thời gian thử thách cuối (phút)', type: 'number', def: 2, min: 1 },
+        { key: 'fq', label: 'Số câu thử thách cuối', type: 'number', def: 5, min: 1 },
+        { key: 'teams', label: 'Số đội (0 = chỉ tính cá nhân, tối đa 6)', type: 'number', def: 4, min: 0 }
+      ],
+      async create(c) {
+        const o = c.o;
+        await fb('dx/quiz/' + c.code, 'PUT', c.qs);
+        await fb('dx/sessions/' + c.code, 'PUT', {
+          code: c.code, title: c.title, status: 'waiting', nq: c.nq,
+          laps: Math.max(1, Math.min(10, +o.laps || 3)), raceSec: Math.round(Math.max(1, Math.min(60, +o.raceMin || 7)) * 60),
+          finalSec: Math.round(Math.max(1, Math.min(30, +o.finalMin || 2)) * 60), fq: Math.max(1, Math.min(20, +o.fq || 5)),
+          teams: Math.max(0, Math.min(6, Math.floor(+o.teams || 0))), seed: (Math.random() * 2147483646 | 0) + 1,
+          admin: c.me, created: c.now, lib: c.bank.id, game: 'dua-xe'
+        });
+        return { control: 'admin.html?ctl=' + c.code };
+      }
+    }
+    ,{
       id: 'tank-war', name: 'Tank War', icon: '💥', tone: '#3F6B2B',
       tags: [['🎯', 'Bắn trúng đối phương: +100 vàng'], ['❤️', 'Bị hạ: trả lời câu hỏi để hồi sinh'], ['🗺️', 'Chọn chiến trường: rừng, sa mạc, tuyết, thành phố…'], ['🔧', 'Về xưởng ở 4 góc: nâng giáp và súng (hiện ngay trên xe)'], ['🤖', '1 người: đấu xe tăng máy (bài tập về nhà)'], ['👥', 'Nhiều người: chơi đơn hoặc chia đội']],
       blurb: 'Lái xe tăng nhìn từ trên xuống, bắn trúng đối phương được 100 vàng, bị hạ phải trả lời câu hỏi để hồi sinh. Về xưởng ở 4 góc để nâng giáp và súng, cấp giáp và vũ khí hiện ngay trên xe. Chọn kiểu chiến trường khi tạo mã. Chơi 1 người với xe máy (bài tập về nhà) hoặc nhiều người (chơi đơn / chia đội).',
@@ -461,8 +487,8 @@
   async function freeCode() {
     for (let i = 0; i < 8; i++) {
       const c = rid(5);
-      const [a, b, d] = await Promise.all([fb('gold/sessions/' + c, 'GET', undefined, 'shallow=true'), fb('sessions/' + c, 'GET', undefined, 'shallow=true'), fb('race/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null)]);
-      if (a == null && b == null && d == null) return c;
+      const [a, b, d, e] = await Promise.all([fb('gold/sessions/' + c, 'GET', undefined, 'shallow=true'), fb('sessions/' + c, 'GET', undefined, 'shallow=true'), fb('race/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null), fb('dx/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null)]);
+      if (a == null && b == null && d == null && e == null) return c;
     }
     throw Error('Không tìm được mã trống, thử lại.');
   }
@@ -559,7 +585,7 @@
     if (!S.admin) throw Error('Cần đăng nhập admin.');
     const g = GAMES.find(x => x.id === it.game); if (!g) throw Error('Không rõ game.');
     /* xoá sạch mọi nhánh của mã; 'sessions' để CUỐI để nếu lỗi giữa chừng vẫn còn trong danh sách và bấm xoá lại được */
-    const parts = g.id === 'kho-bau' ? ['results', 'live', 'sessions'] : g.id === 'tank-war' ? ['players', 'quiz', 'events', 'sessions'] : g.id === 'chay-dua' ? ['players', 'logs', 'quiz', 'events', 'sessions'] : g.id === 'bao-ve' ? ['players', 'logs', 'quiz', 'moves', 'events', 'sessions'] : ['players', 'logs', 'quiz', 'events', 'sessions'];
+    const parts = g.id === 'kho-bau' ? ['results', 'live', 'sessions'] : g.id === 'tank-war' ? ['players', 'quiz', 'events', 'sessions'] : g.id === 'chay-dua' ? ['players', 'logs', 'quiz', 'events', 'sessions'] : g.id === 'dua-xe' ? ['players', 'roster', 'live', 'logs', 'quiz', 'sessions'] : g.id === 'bao-ve' ? ['players', 'logs', 'quiz', 'moves', 'events', 'sessions'] : ['players', 'logs', 'quiz', 'events', 'sessions'];
     for (const p of parts) await fb(g.ns + p + '/' + it.code, 'DELETE');
     forget(it.code);
     /* Hết phiên của Đổi Vàng / Bảo vệ thì dọn luôn gold/ts (mỗi học sinh 1 mục giờ máy chủ, không gắn với mã) */

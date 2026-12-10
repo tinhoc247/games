@@ -128,6 +128,7 @@ body:has(.entry.gold){background:linear-gradient(135deg,#ffd43b,#ff922b 48%,#f06
 .mirrors.go2 .mr3:not(.op){opacity:.25;transform:scale(.88)}
 .mr3.op,.mr3.op:disabled{opacity:1;animation:shk .65s ease-in-out both,glw .7s ease-in-out .65s infinite alternate}
 .pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+.pkbar{height:8px;border-radius:8px;background:#0001;margin:-4px 0 10px;overflow:hidden}.pkbar i{display:block;height:100%;background:#ef4444;transform-origin:left;animation:pkb 10s linear forwards}@keyframes pkb{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 .nbar{height:5px;border-radius:5px;background:#0001;margin-top:12px;overflow:hidden}.nbar i{display:block;height:100%;background:#f59e0b;transform-origin:left;animation:nb 3.3s linear forwards}
 .wt{animation:ovIn .3s .45s both}.tg2:disabled{opacity:.6}
 .retry{background:#fee2e2;color:#7f1d1d;border-radius:12px;padding:8px 12px;font-weight:700;margin-bottom:8px;animation:rtry .4s}.retry small{display:block;font-weight:500;font-size:13px;opacity:.85}
@@ -437,7 +438,7 @@ const CHC=`<svg viewBox="0 0 100 90" width="80" height="72"><ellipse cx="50" cy=
 function mirrors(){M3=draw3();OPENING=false;modal(`<div class="big pop">🎉</div><h3>Chính xác! Chọn 1 trong 3 rương</h3><div class="mirrors">${M3.map((x,i)=>`<button class="mr3" onclick="openM(${i})">${CHC}</button>`).join('')}</div>`)}
 function openM(i){if(OPENING||LOCK||ENDED)return;OPENING=true;document.querySelectorAll('.mr3').forEach((b,k)=>{b.disabled=true;if(k==i)b.classList.add('op')});const mm=$('.mirrors');if(mm)mm.classList.add('go2');setTimeout(()=>{OPENING=false;if(!ENDED)openM2(i)},650)}
 function openM2(i){let t=M3[i];if(t[0]=='swap'&&isTop())t=OUT[0];const oth=Object.entries(PL).filter(([id])=>id!=ME).map(([id,v])=>({id,...v})).sort((a,b)=>b.gold-a.gold);
- if(['s50','s75','swap'].includes(t[0])){if(!oth.length)t=OUT[0];else{const ti={s50:'🥷 Lấy 50% vàng của ai?',s75:'🦹 Lấy 75% vàng của ai?',swap:'🔄 Đổi vàng với ai?'}[t[0]];return modal(`<h3>${ti}</h3>${oth.map(r=>`<button class="tg2 opt" onclick="applyOut('${t[0]}','${r.id}')">${avH(r.av)} ${esc(r.name)} — 💰 ${r.gold|0}</button>`).join('')}`)}}applyOut(t[0])}
+ if(['s50','s75','swap'].includes(t[0])){if(!oth.length)t=OUT[0];else{const ti={s50:'🥷 Lấy 50% vàng của ai?',s75:'🦹 Lấy 75% vàng của ai?',swap:'🔄 Đổi vàng với ai?'}[t[0]];pickTimer();return modal(`<div class="pkbar"><i></i></div><h3>${ti}</h3>${oth.map(r=>`<button class="tg2 opt" onclick="applyOut('${t[0]}','${r.id}')">${avH(r.av)} ${esc(r.name)} — 💰 ${r.gold|0}</button>`).join('')}`)}}applyOut(t[0])}
 async function applyOnce(k,vid){if(ENDED)return '';
  const inc=(id,d)=>({[id+'/gold']:{'.sv':{increment:d}}}),g=(await fb(G(`players/${CODE}/${ME}/gold`)))|0;let d=0,msg='',vd=0,vg=0,vn='';
  if(vid){const vp=await fb(G(`players/${CODE}/${vid}`));if(!vp)throw Error('Người chơi này đã rời phòng');vg=vp.gold|0;vn=vp.name||'';
@@ -448,7 +449,9 @@ async function applyOnce(k,vid){if(ENDED)return '';
   if(d)await fb(G('players/'+CODE),'PATCH',inc(ME,d))}
  return msg}
 function lockBox(){document.querySelectorAll('#mbox button').forEach(b=>b.disabled=true);$('#mbox').insertAdjacentHTML('beforeend','<p class="hint wt">⏳ Đang mở rương…</p>')}
-async function applyOut(k,vid){if(LOCK)return;LOCK=true;lockBox();
+/* Chọn người để đổi/cướp vàng: chỉ có 10 giây, hết giờ thì tự bỏ qua (không thông báo) */
+function pickTimer(){clearTimeout(window.PKT);window.PKT=setTimeout(()=>{if(ENDED||LOCK||!document.querySelector('.pkbar'))return;nxtQ()},10000)}
+async function applyOut(k,vid){clearTimeout(window.PKT);if(LOCK)return;LOCK=true;lockBox();
  try{let msg;for(let n=0;;n++){try{msg=await applyOnce(k,vid);break}catch(e){
    /* Rules từ chối (vàng sẽ < 0 do số liệu cũ) -> đọc lại số mới và tính lại */
    if(n<3&&/Permission denied|403/i.test(e.message)){await new Promise(r=>setTimeout(r,150+Math.random()*350));continue}throw e}}
