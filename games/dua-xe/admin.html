@@ -68,7 +68,7 @@ body{overflow:auto;background:#0b1220}body.adm .scene{display:none}
       S = await fb(DXG('sessions/' + CODE));
       if (!S) { app.innerHTML = '<div class="lg"><form><h2>Không tìm thấy phòng ' + esc(CODE) + '</h2><button class="ego" type="button" onclick="location.href=\'../../admin.html\'">Về dashboard</button></form></div>'; return; }
       try { QS = JSON.parse((await fb(DXG('quiz/' + CODE))) || '[]'); } catch (_) { QS = []; }
-      try { LEN = DXE.buildTrack(+S.seed || 12345, +S.laps || 3).len; } catch (_) {}
+      try { LEN = DXE.buildTrack(+S.seed || 12345, +S.laps || 3, S.terrain === 'hill' ? 'hill' : 'plain').len; } catch (_) {}
       await tick(true); TI = setInterval(tick, 1500);
     } catch (e) { app.innerHTML = '<div class="lg"><form><h2>Lỗi</h2><p class="err">' + esc(e.message) + '</p></form></div>'; }
   }
@@ -125,7 +125,7 @@ body{overflow:auto;background:#0b1220}body.adm .scene{display:none}
   function phaseTxt() {
     if (!S.startedAt || S.status === 'waiting') return ['', ''];
     const t = DX.times(S), n = now();
-    if (S.status === 'ended') return ['Đã kết thúc', 'end'];
+    if (S.status === 'ended') return ['', 'end'];   /* nhãn trạng thái ở trên đã ghi "Đã kết thúc" → không lặp lại */
     if (n < t.go) return ['Đếm ngược…', 'cd'];
     if (n < t.raceEnd) return ['🏎️ Đua · còn ' + DX.mmss((t.raceEnd - n) / 1000), 'race'];
     if (n < t.finalEnd) return ['🏆 Thử thách cuối · còn ' + DX.mmss((t.finalEnd - n) / 1000), 'fin'];
@@ -139,7 +139,7 @@ body{overflow:auto;background:#0b1220}body.adm .scene{display:none}
       const btns = CTL ? (st === 'waiting' ? '<button class="gr" id="bS">▶ Bắt đầu cuộc đua</button>' : st === 'running' ? '<button class="alt" id="bF">⏭ Sang thử thách cuối</button><button class="rd" id="bE">⏹ Kết thúc</button>' : '') : '';
       const stTxt = { waiting: '⏳ Đang chờ', running: '🏃 Đang diễn ra', ended: '🏁 Đã kết thúc' }[st] || st;
       app.innerHTML = `<div class="top"><h1>🏎️ ${esc(S.title || 'Đua xe 3D')}</h1><span class="code">${esc(CODE)}</span><span class="st">${stTxt}</span><span class="st" id="cnt"></span>
-        <span class="st">${+S.laps || 3} vòng · ${Math.round((+S.raceSec || 420) / 60 * 10) / 10}′ đua + ${Math.round((+S.finalSec || 120) / 60 * 10) / 10}′ cuối${nT ? ' · ' + nT + ' đội' : ''}</span>
+        <span class="st">${+S.laps || 3} vòng · ${Math.round((+S.raceSec || 420) / 60 * 10) / 10}′ đua + ${Math.round((+S.finalSec || 120) / 60 * 10) / 10}′ cuối${nT ? ' · ' + nT + ' đội' : ''} · ${S.terrain === 'hill' ? '⛰️ Đồi núi' : '🏞️ Đồng bằng'}</span>
         <button class="alt" id="bL">🔗 Chép link</button>${btns}${ended ? '<button class="alt" id="bC">⬇ CSV</button>' : ''}</div>
         <div class="wrapA"><div><div class="panel"><h3 id="mh">${ended ? '🏆 Kết quả' : '📊 Bảng đua trực tiếp'}</h3><div class="lb" id="lb"></div></div></div>
         <div>${st === 'waiting' ? `<div class="panel"><h3>Mời học sinh vào</h3><div class="big2">${esc(CODE)}</div><p class="hint" style="text-align:center">Học sinh mở trang chủ và nhập mã này, hoặc gửi link:<br><b style="word-break:break-all">${esc(link())}</b></p></div>` : ''}

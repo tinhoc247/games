@@ -15,6 +15,18 @@ Game ôn tập cho **45–50 học sinh chơi cùng lúc**, tổng khoảng **10
 
 **Đường đua:** 3 làn, có khúc cua và dốc, sinh từ một *seed* của phòng nên **mọi máy thấy cùng một đường, cùng vị trí chướng ngại và hộp ❓**. Mỗi vòng chướng ngại hồi lại.
 
+**Chọn đường đua (khi tạo mã, mục *Đường đua*):**
+| Kiểu | Đặc điểm |
+|---|---|
+| 🏞️ **Đồng bằng** (mặc định) | Đường rộng, gần như phẳng, cua thoải, nhiều đoạn thẳng; nhà dân, cao ốc, cầu vượt. Dễ lái, hợp lớp mới chơi hoặc máy yếu. |
+| ⛰️ **Đồi núi** | Dốc cao, cua gấp, có đoạn vừa cua vừa lên/xuống dốc; **lên dốc xe chậm dần, xuống dốc xe nhanh dần**. Rừng thông, đá tảng, núi tuyết phía xa. Khó hơn, phải biết phanh trước khúc cua sau đỉnh dốc. |
+
+Hai kiểu đều có số chướng ngại và hộp ❓ như nhau nên không ảnh hưởng độ công bằng khi tính điểm. Phòng tạo từ bản cũ (không có lựa chọn này) tự chạy **Đồng bằng**. Trường dữ liệu: `terrain` (`plain` | `hill`) trong `dx/sessions/<mã>`.
+
+**Hiệu ứng va chạm:** đụng chướng ngại → màn hình rung, loé đỏ, vật cản bị hất tung kèm mảnh vỡ, tia lửa, khói, xe lắc; chạm hộp ❓ → vòng sáng và sao vàng. **Lan can** hai bên đường giữ xe lại: đâm vào thì mất tốc độ và bắn tia lửa (không còn chạy ra bãi cỏ).
+
+**Âm thanh xe** (tạo bằng WebAudio, không cần file, tắt cùng nút 🔊): tiếng động cơ đổi theo tốc độ và có sang số, gió, rít bánh khi phanh gấp / cua gắt, xì nitro, rung khi chạy sát lề, tiếng rầm khi đâm (cọc, thùng, rào mỗi loại một âm sắc), tiếng cọ lan can. Mã nằm trong `dx-sound.js`.
+
 **Xe không va chạm với xe khác** (xe bạn bè hiện như “bóng ma” có tên, đồng đội có tên vàng) → không cần đồng bộ vật lý, không lag, 50 xe vẫn công bằng.
 
 ## 3. Cơ chế câu hỏi khi va chạm
@@ -63,6 +75,7 @@ Game dùng nhánh dữ liệu mới **`dx`**. Vào Firebase Console → Realtime
 Rồi bấm **Publish**.
 
 ## 7. Cấu trúc mã
+- `dx-sound.js` – âm thanh xe (động cơ, gió, nitro, va chạm).
 - `dx-engine.js` – động cơ đường đua giả 3D (canvas): sinh đường từ seed, cua/dốc, núi/thành phố/cây/khán đài, chướng ngại + hộp ❓, xe người chơi, bản đồ nhỏ. Không phụ thuộc Firebase.
 - `dx-common.js` – luật điểm, xếp hạng cá nhân/đội, mã hoá trạng thái xe.
 - `index.html` – trang học sinh (vào phòng, phòng chờ lái thử, đua, hỏi đáp, thử thách cuối, tổng kết).

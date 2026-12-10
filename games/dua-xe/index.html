@@ -35,6 +35,7 @@
 <script src="../../music-themes.js"></script><script src="../chay-dua/race.js"></script>
 <script src="../chay-dua/race-q.js"></script>
 <script src="dx-engine.js"></script>
+<script src="dx-sound.js"></script>
 <script src="dx-common.js"></script>
 <script>
 (function () {
@@ -125,9 +126,10 @@
   }
   function setupEngine(lv0) {
     document.body.className = 'game';
-    EO = { name: MYP.name || '', img: avImg(MYP.av), seed: +S.seed || 12345, laps: +S.laps || 3, practice: true, color: DX.carColor(RO[ME] || {}, nTeams, DX.hash(ME)), num: DX.hash(ME) % 98 + 1 };
+    EO = { name: MYP.name || '', img: avImg(MYP.av), seed: +S.seed || 12345, laps: +S.laps || 3, terrain: S.terrain === 'hill' ? 'hill' : 'plain', practice: true, color: DX.carColor(RO[ME] || {}, nTeams, DX.hash(ME)), num: DX.hash(ME) % 98 + 1 };
     E = DXE.create(cv, EO); resize();
     E.on('obstacle', () => ask('ob')); E.on('box', () => { E.freeze(9999); ask('box'); });
+    E.on('crash', e => DXA.crash(e)); E.on('scrape', e => DXA.scrape(e));   /* âm thanh va chạm */
     E.on('lap', n => { sc += DX.PT_LAP; banner('🔁 Xong vòng ' + n + '/' + EO.laps + '   +' + DX.PT_LAP, 1600); Snd.step(); save(); });
     E.on('finish', finish);
     if (lv0 && lv0.s > 0) { E.S.dist = E.S.pos = lv0.s; E.S.lap = Math.floor(lv0.s / E.LEN); E.S.x = lv0.x; E.S.speed = E.MAXV * .4; }
@@ -140,7 +142,7 @@
   addEventListener('resize', resize);
 
   function gone(m) {
-    clearInterval(TI); cancelAnimationFrame(raf); LS('dxGame', null); close_(); document.body.className = '';
+    clearInterval(TI); cancelAnimationFrame(raf); try { DXA.off(); } catch (_) {} LS('dxGame', null); close_(); document.body.className = '';
     app.innerHTML = `<div class="entry"><main class="ecard"><div class="ebadge">🚧</div><h2>${esc(m)}</h2><button class="ego" onclick="location.href='../../index.html'">Về trang nhập mã</button></main></div>`;
   }
 
@@ -191,7 +193,7 @@
     const me = RO[ME] || {}, mt = myTeam >= 0 ? `<div class="row"><span class="tm" style="background:${DX.TEAMS[myTeam].c}">${DX.TEAMS[myTeam].e} Em thuộc ${teamName(myTeam)}</span></div>` : '';
     const k = `${lobMin}|${L.length}|${nTeams}|${autoGas}`; if (w.dataset.k === k) return; w.dataset.k = k;
     if (lobMin) { w.innerHTML = `⏳ Chờ thầy/cô bấm <b>Bắt đầu</b> · ${L.length} bạn đã vào<br><button class="alt" id="lbO" style="margin-top:4px">Mở hướng dẫn</button>`; $('#lbO').onclick = () => { lobMin = false; drawLobby(true); }; return; }
-    w.innerHTML = `<div style="font-size:42px">🏎️</div><h2>Đang chờ xuất phát…</h2>${window.HowTo ? HowTo.block('dua-xe', CODE) : ''}${mt}
+    w.innerHTML = `<div style="font-size:42px">🏎️</div><h2>Đang chờ xuất phát…</h2>${window.HowTo ? HowTo.block('dua-xe', CODE) : ''}${mt}<div class="row"><span class="tm" style="background:${EO.terrain === 'hill' ? '#8a5a2b' : '#3f9b3f'}">${EO.terrain === 'hill' ? '⛰️ Đường đua: Đồi núi · dốc cao, cua gấp' : '🏞️ Đường đua: Đồng bằng · đường rộng, thoải'}</span></div>
       <div class="keys">Lái xe: <b>←</b> <b>→</b> rẽ · <b>↑</b> ga · <b>↓</b> phanh (hoặc nút trên màn hình). Va <b>chướng ngại</b> sẽ phải trả lời câu hỏi; chạm <b>hộp ❓</b> để tăng tốc!</div>
       <div class="row"><label><input type="checkbox" id="lbA"${autoGas ? ' checked' : ''}> Ga tự động (chỉ cần lái và phanh)</label></div>
       ${tms ? `<div class="row">${tms}</div>` : ''}<div class="plist">${L.map(([id, r]) => `<span class="pc${id === ME ? ' me' : ''}">${avOf(r.av)} ${esc(r.name)}</span>`).join('')}</div>
@@ -230,6 +232,7 @@
     E.input('l', run && !qOpen && K.l); E.input('r', run && !qOpen && K.r);
     E.input('u', run && !qOpen && (autoGas ? !K.d : K.u)); E.input('d', run && !qOpen && K.d);
     if (phase !== 'count') E.step(dt);
+    DXA.update(E.S, E.H, E.MAXV, run && !qOpen);                       /* tiếng động cơ / gió / nitro theo tốc độ */
     E.render(phase === 'race' || phase === 'final' ? others(dt) : null, t / 1000);
     const n = now();
     if (S && S.status === 'running') {

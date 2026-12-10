@@ -21,14 +21,20 @@
   function rng(seed) { let a = (seed | 0) || 1; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
   /* ---------------------------------------------------------------- Đường đua */
-  const COLORS = [
-    { road: '#8a95a1', grass: '#79c459', rumble: '#a9e4ee', lane: '#f4f4f4' },
-    { road: '#838e9a', grass: '#70bc50', rumble: '#fafafa' },
-  ];
+  const PALS = {
+    plain: [
+      { road: '#8a95a1', grass: '#79c459', rumble: '#a9e4ee', lane: '#f4f4f4' },
+      { road: '#838e9a', grass: '#70bc50', rumble: '#fafafa' },
+    ],
+    hill: [
+      { road: '#7b828c', grass: '#648f3b', rumble: '#f2c078', lane: '#f4f4f4' },
+      { road: '#747b85', grass: '#5a8434', rumble: '#fafafa' },
+    ]
+  };
   const START = { road: '#fff', grass: '#79c459', rumble: '#fafafa' };
 
-  function buildTrack(seed, laps) {
-    const R = rng(seed), segs = [];
+  function buildTrack(seed, laps, terrain) {
+    const isHill = terrain === 'hill', R = rng(seed), segs = [];
     let lastY = 0;
     const addSeg = (curve, y) => {
       const n = segs.length;
@@ -45,19 +51,29 @@
     const curve = (n, c, dy) => road(n, n * 1.2 | 0, n, c, dy || 0);
     const hill = (n, dy) => road(n, n, n, 0, dy);
     straight(18);                                   /* vạch xuất phát nằm trên đoạn thẳng, phẳng */
-    const pats = [
-      () => curve(26, 3.2 * (R() < .5 ? -1 : 1), 0),
-      () => { const s = R() < .5 ? -1 : 1; curve(22, 2.4 * s, 18); curve(22, -2.8 * s, -18); },
-      () => hill(30, 28 + R() * 20),
+    const hl = isHill ? { hi: 12000, lo: -3000, fix: 60 } : { hi: 3000, lo: -2500, fix: 40 };   /* giới hạn độ cao: đồi núi cao hơn nhiều */
+    const pats = isHill ? [                           /* ĐỒI NÚI: dốc cao, cua gấp, vừa cua vừa lên/xuống dốc */
+      () => curve(26, 4.2 * (R() < .5 ? -1 : 1), 16),
+      () => { const s = R() < .5 ? -1 : 1; curve(22, 3.6 * s, -24); curve(22, -4.2 * s, 14); },
+      () => hill(30, 34 + R() * 16),
       () => { hill(26, 40); hill(26, -40); },
-      () => curve(34, 5.2 * (R() < .5 ? -1 : 1), 8),
+      () => curve(34, 5.8 * (R() < .5 ? -1 : 1), 14),
+      () => { const s = R() < .5 ? -1 : 1; curve(16, 4.6 * s, 10); curve(16, -4.6 * s, -10); curve(16, 4.6 * s, 10); },
+      () => hill(24, -36),
+      () => { straight(14); },
+    ] : [                                           /* ĐỒNG BẰNG: đường rộng, thoải, gần như bằng phẳng */
+      () => curve(30, 2.2 * (R() < .5 ? -1 : 1), 0),
+      () => { const s = R() < .5 ? -1 : 1; curve(26, 1.8 * s, 3); curve(26, -2.0 * s, -3); },
+      () => hill(34, 6 + R() * 6),
+      () => { hill(30, 9); hill(30, -9); },
+      () => curve(38, 3.0 * (R() < .5 ? -1 : 1), 2),
+      () => { straight(30); },
       () => { straight(24); },
-      () => { const s = R() < .5 ? -1 : 1; curve(18, 4 * s, 0); curve(18, -4 * s, 0); curve(18, 4 * s, 0); },
-      () => hill(22, -30),
+      () => { const s = R() < .5 ? -1 : 1; curve(22, 2.4 * s, 0); curve(22, -2.4 * s, 0); },
     ];
     let guard = 0;
-    while (segs.length < 1380 && guard++ < 200) { pats[R() * pats.length | 0](); if (lastY > 9000 || lastY < -6000) road(30, 30, 30, 0, -lastY / SEG); }
-    road(40, 40, 40, 0, -lastY / SEG);              /* đưa độ cao về 0 để nối vòng */
+    while (segs.length < 1380 && guard++ < 200) { pats[R() * pats.length | 0](); if (lastY > hl.hi || lastY < hl.lo) road(hl.fix, hl.fix, hl.fix, 0, -lastY / SEG); }
+    road(hl.fix, hl.fix, hl.fix, 0, -lastY / SEG);   /* đưa độ cao về 0 để nối vòng */
     straight(30);
     const N = segs.length;
     segs[N - 1].y2 = 0;
@@ -84,6 +100,7 @@
     /* ---- cảnh vật ---- */
     for (let i = 8; i < N; i += 5 + (R() * 7 | 0)) {
       const side = R() < .5 ? -1 : 1;
+      if (isHill) continue;                            /* đồi núi: dùng cây thông và đá (xem bên dưới) */
       segs[i].spr.push({ t: 'tree', x: side * (1.35 + R() * 1.9), w: 520 + R() * 380, v: R() });
       if (R() < .55) segs[i].spr.push({ t: 'tree', x: -side * (1.4 + R() * 2.2), w: 480 + R() * 420, v: R() });
     }
@@ -95,7 +112,22 @@
     for (const at of [12, N - 90, Math.floor(N * .5)]) segs[at].spr.push({ t: 'stand', x: -2.0, w: 2600, v: at }, { t: 'stand', x: 2.0, w: 2600, v: at + 3 });
     segs[9].spr.push({ t: 'arch', x: 0, w: ROAD * 2.5 });
     /* ---- phối cảnh 3D: nhà cửa, cao ốc, cột đèn, cầu vượt (rng riêng để không đổi vị trí chướng ngại) ---- */
-    {
+    if (isHill) {
+      /* ---- ĐỒI NÚI: rừng thông dày hai bên, đá tảng, vài căn nhà gỗ ---- */
+      const D = rng((seed | 0) * 5 + 77), stands = [12, N - 90, Math.floor(N * .5)];
+      const near = (i, arr, r) => arr.some(a => Math.abs(i - a) < r);
+      for (let i = 6; i < N - 4; i += 2 + (D() * 3 | 0)) {
+        if (near(i, stands, 8) || Math.abs(i - 9) < 4) continue;
+        const side = D() < .5 ? -1 : 1;
+        segs[i].spr.push({ t: 'pine', x: side * (1.3 + D() * 2.4), w: 420 + D() * 420, v: D() });
+        if (D() < .6) segs[i].spr.push({ t: 'pine', x: -side * (1.35 + D() * 2.8), w: 380 + D() * 460, v: D() });
+        if (D() < .14) segs[i].spr.push({ t: 'rock', x: side * (1.3 + D() * .9), w: 380 + D() * 520, v: D() });
+      }
+      for (let i = 40; i < N - 30; i += 46 + (D() * 30 | 0)) {
+        if (near(i, stands, 14) || Math.abs(i - 9) < 10) continue;
+        segs[i].spr.push({ t: 'house', x: (D() < .5 ? -1 : 1) * (2.6 + D() * 1.0), w: 1000 + D() * 400, hh: 560 + D() * 200, v: D() * 9 | 0 });
+      }
+    } else {
       const D = rng((seed | 0) * 7 + 913), stands = [12, N - 90, Math.floor(N * .5)], bridges = [Math.floor(N * .2), Math.floor(N * .64), Math.floor(N * .83)];
       const near = (i, arr, r) => arr.some(a => Math.abs(i - a) < r);
       for (const at of bridges) segs[at].spr.push({ t: 'bridge', x: 0, w: ROAD * 2.6, v: at });
@@ -118,7 +150,7 @@
     const sc = 1 / Math.max(x1 - x0, y1 - y0, 1);
     const map = pts.filter((_, i) => i % 6 === 0).map(p => [(p[0] - x0) * sc, (p[1] - y0) * sc]);
     const mapAt = i => { const p = pts[clamp(Math.floor(i), 0, N - 1)]; return [(p[0] - x0) * sc, (p[1] - y0) * sc]; };
-    return { segs, N, len: N * SEG, laps: laps || 3, objs, map, mapAt, seed };
+    return { segs, N, len: N * SEG, laps: laps || 3, objs, map, mapAt, seed, terrain: isHill ? 'hill' : 'plain' };
   }
 
   /* ---------------------------------------------------------------- Vẽ xe nhìn từ phía sau */
@@ -257,6 +289,22 @@
         c.fillStyle = shade(gr, (i % 3 - 1) * .16 - (Math.sin(a1 + .6) < 0 ? 0 : .12));
         c.beginPath(); c.moveTo(x, cy); c.lineTo(x + Math.cos(a1) * R0 * jit, cy + Math.sin(a1) * R0 * 1.05 * jit); c.lineTo(x + Math.cos(a2) * R0 * jit, cy + Math.sin(a2) * R0 * 1.05 * jit); c.closePath(); c.fill();
       }
+    } else if (t === 'pine') {
+      /* cây thông: thân + 3 tầng tán tam giác, nửa phải tối hơn để có khối */
+      const th = w * 2.7, v = s.v || 0, gr = v > .5 ? '#2f6b3a' : '#3a7d44';
+      c.fillStyle = '#6d4520'; c.fillRect(x - w * .05, y - th * .16, w * .1, th * .16);
+      for (let i = 0; i < 3; i++) {
+        const by = y - th * (.1 + i * .24), tw = w * (.5 - i * .1), tp = by - th * .36;
+        c.fillStyle = shade(gr, i * .08 - .08); c.beginPath(); c.moveTo(x - tw, by); c.lineTo(x, tp); c.lineTo(x + tw, by); c.closePath(); c.fill();
+        c.fillStyle = shade(gr, -.32); c.beginPath(); c.moveTo(x, tp); c.lineTo(x + tw, by); c.lineTo(x, by); c.closePath(); c.fill();
+        if (i === 2 && v > .8) { c.fillStyle = '#f1f5f9'; c.beginPath(); c.moveTo(x - tw * .32, tp + (by - tp) * .3); c.lineTo(x, tp); c.lineTo(x + tw * .32, tp + (by - tp) * .3); c.closePath(); c.fill(); }
+      }
+    } else if (t === 'rock') {
+      /* đá tảng nhiều mặt */
+      const hh = w * .62, P = [[-.5, 0], [-.44, -.46], [-.2, -.92], [.1, -1], [.38, -.6], [.5, 0]], X = q => x + q[0] * w, Y = q => y + q[1] * hh;
+      c.fillStyle = '#8b909a'; c.beginPath(); P.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(q), Y(q))); c.closePath(); c.fill();
+      c.fillStyle = '#b4b9c2'; c.beginPath(); c.moveTo(X(P[0]), Y(P[0])); c.lineTo(X(P[1]), Y(P[1])); c.lineTo(X(P[2]), Y(P[2])); c.lineTo(x, y - hh * .35); c.closePath(); c.fill();
+      c.fillStyle = '#5d626c'; c.beginPath(); c.moveTo(X(P[3]), Y(P[3])); c.lineTo(X(P[4]), Y(P[4])); c.lineTo(X(P[5]), Y(P[5])); c.lineTo(x, y); c.lineTo(x, y - hh * .35); c.closePath(); c.fill();
     } else if (t === 'ad') {
       const ph = w * .3, pw = w, poleH = w * .22, cols = [['#1d4ed8', '#fff'], ['#e8590c', '#fff'], ['#16a34a', '#fff'], ['#c2255c', '#fff'], ['#fcc419', '#1b1b24'], ['#7048e8', '#fff']];
       const cc = cols[(s.v | 0) % cols.length];
@@ -317,11 +365,13 @@
   function create(canvas, opt) {
     opt = opt || {};
     const c = canvas.getContext('2d');
-    const T = buildTrack(opt.seed || 12345, opt.laps || 3);
+    const T = buildTrack(opt.seed || 12345, opt.laps || 3, opt.terrain);
     const segs = T.segs, N = T.N, LEN = T.len;
+    const COLORS = PALS[T.terrain], GRAV = T.terrain === 'hill' ? .25 : .06, RAIL = 1.08;   /* GRAV: lên dốc chậm, xuống dốc nhanh; RAIL: vị trí lan can */
     const S = {
       pos: 0, dist: 0, x: 0, speed: 0, lap: 0, done: false, mode: 'run',   /* run | hit | freeze | finished */
-      nitro: 0, hold: 0, t: 0, skid: 0, bump: 0, fx: [], lean: 0, braking: false, flame: 0
+      nitro: 0, hold: 0, t: 0, skid: 0, bump: 0, fx: [], lean: 0, braking: false, flame: 0,
+      shake: 0, flash: 0, fc: [255, 60, 50], wob: 0, cool: 0, rail: 0, railT: 0
     };
     const taken = {};
     const H = { l: 0, r: 0, u: 0, d: 0 };
@@ -344,11 +394,13 @@
         s.lineTo(w, hz); s.closePath(); s.fill();
         if (snow) { s.fillStyle = '#fff'; pk.forEach(p => { if (p[1] < hz - base - amp * .75) { s.beginPath(); s.moveTo(p[0], p[1]); s.lineTo(p[0] - p[2] * .13, p[1] + amp * .2); s.lineTo(p[0] - p[2] * .03, p[1] + amp * .15); s.lineTo(p[0] + p[2] * .05, p[1] + amp * .22); s.lineTo(p[0] + p[2] * .14, p[1] + amp * .2); s.closePath(); s.fill(); } }); }
       };
-      mtn(h * .02, h * .46, '#8aa6d6', true, 11); mtn(h * .0, h * .3, '#6f93c9', false, 12);
-      /* thành phố */
-      s.fillStyle = '#8fb0d9'; for (let x = 0; x < w; x += h * .045) { const bh = h * (.07 + R() * .16); s.fillRect(x, hz - bh - h * .03, h * .035, bh); }
-      s.fillStyle = '#4fa86a'; s.beginPath(); s.moveTo(0, hz); for (let x = 0; x <= w; x += 20) s.lineTo(x, hz - h * (.05 + .035 * Math.sin(x / (h * .5) + 1) + .02 * Math.sin(x / (h * .17)))); s.lineTo(w, hz); s.fill();
-      s.fillStyle = '#2f9e44'; s.beginPath(); s.moveTo(0, hz); for (let x = 0; x <= w; x += 16) s.lineTo(x, hz - h * (.015 + .02 * Math.sin(x / (h * .23) + 3))); s.lineTo(w, hz); s.fill();
+      const HILL = opt.terrain === 'hill';
+      if (HILL) { mtn(h * .05, h * .78, '#93a9d4', true, 21); mtn(h * .02, h * .56, '#6f8fc4', true, 11); mtn(h * .0, h * .36, '#56789f', false, 12); }
+      else { mtn(h * .02, h * .2, '#9ab5e0', false, 11); mtn(h * .0, h * .11, '#86a7d6', false, 12); }
+      /* thành phố (chỉ ở đồng bằng) */
+      if (!HILL) { s.fillStyle = '#8fb0d9'; for (let x = 0; x < w; x += h * .045) { const bh = h * (.07 + R() * .16); s.fillRect(x, hz - bh - h * .03, h * .035, bh); } }
+      s.fillStyle = HILL ? '#3f7a4a' : '#4fa86a'; s.beginPath(); s.moveTo(0, hz); for (let x = 0; x <= w; x += 20) s.lineTo(x, hz - h * (.05 + .035 * Math.sin(x / (h * .5) + 1) + .02 * Math.sin(x / (h * .17)))); s.lineTo(w, hz); s.fill();
+      s.fillStyle = HILL ? '#2b6b3c' : '#2f9e44'; s.beginPath(); s.moveTo(0, hz); for (let x = 0; x <= w; x += 16) s.lineTo(x, hz - h * (.015 + .02 * Math.sin(x / (h * .23) + 3))); s.lineTo(w, hz); s.fill();
       S._clouds = Array.from({ length: 9 }, () => ({ x: R() * w, y: h * (.05 + R() * .35), s: h * (.05 + R() * .07) }));
     }
     layoutSky();
@@ -356,6 +408,34 @@
     function poly(x1, y1, x2, y2, x3, y3, x4, y4, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3); c.lineTo(x4, y4); c.closePath(); c.fill(); }
 
     function resetObjs() { for (const k in taken) delete taken[k]; }
+
+    /* ------------- hiệu ứng va chạm (toạ độ hạt: x theo bề rộng màn hình, y theo chiều cao, vận tốc theo giây) ------------- */
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    function fxAdd(p) { p.max = p.life; if (S.fx.length < 160) S.fx.push(p); }
+    function sparks(x, y, n, dir, spread) {
+      for (let i = 0; i < n; i++) fxAdd({ k: 'spark', x: x + rnd(-.01, .01), y: y + rnd(-.02, .01), vx: dir * rnd(.05, .5) + rnd(-spread, spread), vy: -rnd(.15, .8), g: 1.7, life: rnd(.25, .55), col: Math.random() < .5 ? '#ffd43b' : '#ffa94d' });
+    }
+    /* đụng chướng ngại: rung màn hình, loé đỏ, mảnh vỡ, tia lửa, khói, chướng ngại bị hất tung */
+    function crash(o, light) {
+      const pw = clamp(S.speed / MAXV, .2, 1.25), off = clamp(o.x - S.x, -.6, .6), sd = off >= 0 ? 1 : -1, cx = .5 + off * .16;
+      S.shake = Math.max(S.shake, light ? .3 : .7 + .3 * pw); S.wob = 1;
+      if (!light) { S.flash = .5; S.fc = [255, 60, 50]; }
+      const cols = o.t === 'cone' ? ['#ff7a1a', '#fff', '#d9480f'] : o.t === 'barrel' ? ['#1c7ed6', '#e7f5ff', '#ffd43b'] : ['#e03131', '#fff', '#495057'];
+      const nd = light ? 5 : 12 + (pw * 8 | 0);
+      for (let i = 0; i < nd; i++) fxAdd({ k: 'deb', x: cx + rnd(-.05, .05), y: rnd(.8, .88), vx: rnd(-.5, .5) + sd * .12, vy: -rnd(.4, 1.2), g: 2.3, rot: rnd(0, 6), vr: rnd(-16, 16), sz: rnd(.012, .03), col: cols[i % 3], life: rnd(.8, 1.4) });
+      sparks(cx, .88, light ? 6 : 16, sd, .3);
+      for (let i = 0; i < (light ? 3 : 6); i++) fxAdd({ k: 'smoke', x: cx + rnd(-.04, .04), y: .88, vx: rnd(-.08, .08), vy: -rnd(.08, .22), g: 0, sz: .03, grow: .09, life: rnd(.7, 1.2) });
+      if (!light) fxAdd({ k: 'obj', t: o.t, id: o.id, w: o.w, x: cx, y: .88, vx: sd * rnd(.1, .35), vy: -rnd(.85, 1.4), g: 2.4, rot: 0, vr: sd * rnd(4, 10), life: 1.3 });
+      emit('crash', { p: pw, kind: o.t, light: !!light });
+    }
+    /* chạm hộp ❓: vòng sáng + sao vàng */
+    function boxFx(o) {
+      const cx = .5 + clamp(o.x - S.x, -.6, .6) * .16;
+      S.flash = .32; S.fc = [255, 224, 102];
+      fxAdd({ k: 'ring', x: cx, y: .8, vx: 0, vy: 0, g: 0, life: .55 });
+      for (let i = 0; i < 18; i++) { const a = rnd(0, 6.283), v = rnd(.25, .8); fxAdd({ k: 'star', x: cx, y: .8, vx: Math.cos(a) * v * .8, vy: Math.sin(a) * v - .1, g: .7, rot: rnd(0, 6), vr: rnd(-8, 8), sz: rnd(.014, .03), life: rnd(.5, .9) }); }
+    }
+
 
     /* ------------- cập nhật vật lý ------------- */
     function step(dt) {
@@ -370,8 +450,18 @@
         S.lean += ((H.r - H.l) - S.lean) * Math.min(1, dt * 8);
         S.x -= dx * sp * seg.curve * CENT;
         if (H.u) S.speed += ACC * (S.nitro > 0 ? 2.4 : 1) * dt; else if (H.d) S.speed += BRK * dt; else S.speed += DEC * dt;
+        S.speed -= clamp((seg.y2 - seg.y1) / SEG, -.6, .6) * MAXV * GRAV * dt;   /* lên dốc chậm lại, xuống dốc nhanh hơn */
         S.braking = !!H.d && S.speed > 100;
         if ((S.x < -1.02 || S.x > 1.02) && S.speed > OFFLIM) S.speed += OFFDEC * dt;
+        /* va lan can: bị giữ lại trên đường, mất tốc độ, bắn tia lửa */
+        if (Math.abs(S.x) > RAIL) {
+          const sd = S.x < 0 ? -1 : 1, sp1 = S.speed / MAXV;
+          S.x = sd * RAIL;
+          S.speed *= Math.max(0, 1 - 1.5 * dt - (S.rail ? 0 : .12 * sp1));
+          if (!S.rail && sp1 > .25) { S.shake = Math.max(S.shake, .25 + .35 * sp1); S.wob = Math.max(S.wob, .5); }
+          S.rail = 1; S.railT -= dt;
+          if (sp1 > .1) { if (Math.random() < dt * 40) sparks(.5 + sd * .15, .9, 1 + (sp1 * 2 | 0), -sd, .1); if (S.railT <= 0) { S.railT = .22; emit('scrape', { p: sp1 }); } }
+        } else S.rail = 0;
         S.x = clamp(S.x, -2.2, 2.2);
         S.speed = clamp(S.speed, 0, maxV);
       } else if (S.mode === 'hit' || S.mode === 'freeze') {
@@ -395,7 +485,7 @@
             if (taken[o.id] === S.lap) continue;
             if (Math.abs(S.x - o.x) < CARHALF + o.w / ROAD / 2 * 1.05) {
               taken[o.id] = S.lap;
-              if (o.k === 'ob') { S.mode = 'hit'; S.bump = 1; S.fx.push({ t: 'smoke', a: 1 }); }
+              if (o.k === 'ob') { S.mode = 'hit'; S.bump = 1; crash(o, false); } else boxFx(o);
               emit(o.k === 'ob' ? 'obstacle' : 'box', o);
               if (S.mode === 'hit') break;
             }
@@ -405,9 +495,14 @@
       }
       if (S.mode === 'run' && opt.practice) {              /* khu luyện lái: chạm chướng ngại chỉ bị chậm lại */
         const sg2 = segAt(S.pos + PZ);
-        for (const o of sg2.objs) if (o.k === 'ob' && Math.abs(S.x - o.x) < CARHALF + o.w / ROAD / 2 && S.speed > MAXV * .3) { S.speed *= .35; S.bump = 1; }
+        for (const o of sg2.objs) if (o.k === 'ob' && S.cool <= 0 && Math.abs(S.x - o.x) < CARHALF + o.w / ROAD / 2 && S.speed > MAXV * .3) { S.speed *= .35; S.bump = 1; S.cool = .5; crash(o, true); }
       }
       S.bump = Math.max(0, S.bump - dt * 1.5);
+      S.shake = Math.max(0, S.shake - dt * 2.2); S.flash = Math.max(0, S.flash - dt * 1.8); S.wob = Math.max(0, S.wob - dt * 1.6); S.cool -= dt;
+      for (let i = S.fx.length - 1; i >= 0; i--) {
+        const q = S.fx[i]; q.life -= dt; if (q.life <= 0) { S.fx.splice(i, 1); continue; }
+        q.x += q.vx * dt; q.y += q.vy * dt; q.vy += q.g * dt; if (q.vr) q.rot += q.vr * dt;
+      }
       S.flame = S.nitro > 0 ? 1 : Math.max(0, S.flame - dt * 4);
       skyOff += seg.curve * sp * dt * 70; hillOff += seg.curve * sp * dt * 130; cloudOff += dt * 6;
     }
@@ -417,6 +512,8 @@
     function render(others, tNow) {
       if (canvas.width !== W || canvas.height !== Hh) layoutSky();
       const w = W, h = Hh, hor = h * .5;
+      const shaking = S.shake > .01;                          /* rung màn hình khi va chạm (phóng to nhẹ để không lộ mép) */
+      if (shaking) { c.save(); const k = 1 + S.shake * .035; c.translate(w / 2 + (Math.random() - .5) * S.shake * w * .035, h / 2 + (Math.random() - .5) * S.shake * h * .035); c.scale(k, k); c.translate(-w / 2, -h / 2); }
       const pos = S.pos, base = segAt(pos), bi = base.i, bp = (pos % SEG) / SEG;
       const ps = segAt(pos + PZ), pp = ((pos + PZ) % SEG) / SEG, py = lerp(ps.y1, ps.y2, pp);
       /* trời */
@@ -431,7 +528,7 @@
       const P = new Array(DRAW);
       for (let n = 0; n < DRAW; n++) {
         const sg = segs[(bi + n) % N], zA = (bi + n) * SEG - pos;      /* camera đặt tại pos, xe ở pos + PZ */
-        const cx1 = S.x * ROAD - x, cx2 = S.x * ROAD - x - dx;
+        const cx1 = x - S.x * ROAD, cx2 = x + dx - S.x * ROAD;   /* x dương = bên phải màn hình, khớp với vật lý (phím → đi sang phải) */
         const d1 = zA, d2 = zA + SEG;
         const s1 = CAMD / Math.max(.01, d1), s2 = CAMD / Math.max(.01, d2);
         const y1 = sg.y1 - camY, y2 = sg.y2 - camY;
@@ -521,16 +618,48 @@
       const cw = w * .30, bounce = (S.speed > 50 ? (Math.random() - .5) * 2 * (S.speed / MAXV) * h * .0035 : 0) + (S.x < -1 || S.x > 1 ? (Math.random() - .5) * h * .006 : 0) - S.bump * h * .02;
       if (S.mode !== 'freeze' || ((tNow * 10) | 0) % 2) {
         if (opt.hide !== true) {
-          drawCar(c, w / 2, h * .955 + bounce, cw, { color: opt.color || '#2563eb', num: opt.num, lean: S.lean, brake: S.braking || S.mode === 'hit', flame: S.flame });
+          drawCar(c, w / 2, h * .955 + bounce, cw, { color: opt.color || '#2563eb', num: opt.num, lean: S.lean + (S.wob > 0 ? Math.sin(S.t * 38) * S.wob * 5 : 0), brake: S.braking || S.mode === 'hit', flame: S.flame });
           if (opt.name) carTag(c, w / 2, h * .955 + bounce, cw, opt.name, opt.img, '#fde047', true);
         }
       }
       /* vệt tốc độ khi nitro */
       if (S.nitro > 0) { c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 2; c.beginPath(); for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, r1 = Math.min(w, h) * (.38 + Math.random() * .15), r2 = r1 + h * (.08 + Math.random() * .1); c.moveTo(w / 2 + Math.cos(a) * r1 * 1.4, h * .45 + Math.sin(a) * r1 * .8); c.lineTo(w / 2 + Math.cos(a) * r2 * 1.4, h * .45 + Math.sin(a) * r2 * .8); } c.stroke(); }
+      if (shaking) c.restore();
     }
 
+    /* vẽ hạt hiệu ứng + loé màu viền màn hình (không rung theo camera) */
+    function drawFx(w, h) {
+      for (const q of S.fx) {
+        const a = clamp(q.life / q.max, 0, 1), X = q.x * w, Y = q.y * h;
+        c.save();
+        if (q.k === 'spark') {
+          c.globalAlpha = a; c.strokeStyle = q.col; c.lineWidth = Math.max(1.5, h * .005); c.lineCap = 'round';
+          c.beginPath(); c.moveTo(X, Y); c.lineTo(X - q.vx * .05 * w, Y - q.vy * .05 * h); c.stroke();
+        } else if (q.k === 'deb') {
+          c.globalAlpha = Math.min(1, a * 1.6); c.translate(X, Y); c.rotate(q.rot); c.fillStyle = q.col; const z = q.sz * h; c.fillRect(-z / 2, -z / 2, z, z * .7);
+        } else if (q.k === 'smoke') {
+          c.globalAlpha = .38 * a; c.fillStyle = '#d9dde2'; c.beginPath(); c.arc(X, Y, (q.sz + q.grow * (1 - a)) * h, 0, 7); c.fill();
+        } else if (q.k === 'star') {
+          c.globalAlpha = Math.min(1, a * 1.5); c.translate(X, Y); c.rotate(q.rot); c.fillStyle = '#ffe066'; const z = q.sz * h;
+          c.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? z * .4 : z; c.lineTo(Math.cos(i * Math.PI / 4) * r, Math.sin(i * Math.PI / 4) * r); } c.closePath(); c.fill();
+        } else if (q.k === 'ring') {
+          c.globalAlpha = a; c.strokeStyle = '#ffe066'; c.lineWidth = Math.max(2, h * .012 * a); c.beginPath(); c.arc(X, Y, (1 - a) * h * .32 + h * .02, 0, 7); c.stroke();
+        } else if (q.k === 'obj') {                           /* chướng ngại bị hất tung, xoay tròn */
+          c.globalAlpha = Math.min(1, a * 2); c.translate(X, Y); c.rotate(q.rot);
+          const pxw = w * .15; drawObj(c, { t: q.t, id: q.id, w: q.w }, 0, pxw * .55, pxw * 2 / (q.w * w), w, S.t);
+        }
+        c.restore();
+      }
+      if (S.flash > .01) {
+        const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .3, w / 2, h / 2, Math.max(w, h) * .75), f = S.fc;
+        g.addColorStop(0, 'rgba(' + f[0] + ',' + f[1] + ',' + f[2] + ',0)'); g.addColorStop(1, 'rgba(' + f[0] + ',' + f[1] + ',' + f[2] + ',' + Math.min(.7, S.flash * 1.2) + ')');
+        c.fillStyle = g; c.fillRect(0, 0, w, h);
+      }
+    }
+    function renderAll(others, tNow) { render(others, tNow); drawFx(W, Hh); }
+
     return {
-      S, T, H, step, render, resize: layoutSky,
+      S, T, H, step, render: renderAll, resize: layoutSky,
       on(n, f) { cbs[n] = f; },
       input(k, v) { H[k] = v ? 1 : 0; },
       freeze(sec) { S.mode = 'freeze'; S.hold = sec; },

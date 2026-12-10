@@ -199,6 +199,7 @@
         { key: 'laps', label: 'Số vòng đua', type: 'number', def: 3, min: 1 },
         { key: 'raceMin', label: 'Thời gian đua (phút)', type: 'number', def: 7, min: 1 },
         { key: 'finalMin', label: 'Thời gian thử thách cuối (phút)', type: 'number', def: 2, min: 1 },
+        { key: 'terrain', label: 'Đường đua', type: 'select', def: 'plain', choices: [['plain', '🏞️ Đồng bằng: đường rộng, phẳng, cua thoải (dễ lái)'], ['hill', '⛰️ Đồi núi: dốc cao, cua gấp, lên dốc chậm – xuống dốc nhanh']] },
         { key: 'fq', label: 'Số câu thử thách cuối', type: 'number', def: 5, min: 1 },
         { key: 'teams', label: 'Số đội (0 = chỉ tính cá nhân, tối đa 6)', type: 'number', def: 4, min: 0 }
       ],
@@ -210,6 +211,7 @@
           laps: Math.max(1, Math.min(10, +o.laps || 3)), raceSec: Math.round(Math.max(1, Math.min(60, +o.raceMin || 7)) * 60),
           finalSec: Math.round(Math.max(1, Math.min(30, +o.finalMin || 2)) * 60), fq: Math.max(1, Math.min(20, +o.fq || 5)),
           teams: Math.max(0, Math.min(6, Math.floor(+o.teams || 0))), seed: (Math.random() * 2147483646 | 0) + 1,
+          terrain: o.terrain === 'hill' ? 'hill' : 'plain',
           admin: c.me, created: c.now, lib: c.bank.id, game: 'dua-xe'
         });
         return { control: 'admin.html?ctl=' + c.code };
