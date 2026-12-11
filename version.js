@@ -1,7 +1,8 @@
 /* Phiên bản hệ thống. Mỗi lần điều chỉnh / vá lỗi: tăng số ở HUB_VERSION và thêm 1 dòng lên ĐẦU HUB_CHANGELOG.
    Quy ước: sửa lỗi nhỏ → v1.1, v1.2…; thay đổi lớn → v2.0. */
-window.HUB_VERSION = '1.26';
+window.HUB_VERSION = '1.27';
 window.HUB_CHANGELOG = [
+  ['1.27', '11/12/2026', 'Tất cả game: cửa sổ câu hỏi chữ cỡ vừa phải (câu hỏi ~16–22px, đáp án ~14–18px) và mọi dòng chữ đều tự XUỐNG HÀNG, không còn bị cắt chữ. Câu nối / điền chỗ trống: ô chọn đáp án dài tự xuống hàng, danh sách xổ ra rộng, đọc được đủ nội dung (thay cho dropdown mặc định của trình duyệt). Gộp về 2 file dùng chung games/qfit.css + games/qfit.js (bỏ bộ chọn riêng cũ của Bảo vệ và Kho báu). Không cần đổi Rules.'],
   ['1.26', '10/12/2026', 'Đua xe 3D: BỎ lái thử ở phòng chờ — phòng chờ/đếm ngược không điều khiển được xe (khóa phím, ẩn nút cảm ứng, bỏ nút "Lái thử ngay"); xe chỉ chạy được sau khi giáo viên bấm Bắt đầu và đếm ngược xong.'],
   ['1.25', '10/12/2026', 'Đua xe 3D: vá lỗi công bằng — học sinh lái thử ở phòng chờ mà máy nhận lệnh bắt đầu trễ (sau khi đã hết đếm ngược) trước đây giữ nguyên quãng đường lái thử khi vào đua; nay luôn quay về vạch xuất phát. (Lái thử ở phòng chờ vẫn là tính năng có chủ ý.)'],
   ['1.24', '10/12/2026', 'Đua xe 3D: bảng xếp hạng ĐỒNG NHẤT — bảng đua trực tiếp (giáo viên), hạng hiển thị khi đang đua (học sinh) và bảng kết quả cuối đều xếp theo cùng một quy tắc: tổng điểm (điểm đua + thưởng về đích + thử thách cuối), bằng điểm thì ai về đích trước xếp trên, rồi theo tên. Trước đây lúc đua xếp theo quãng đường nên số điểm bên phải nhìn lộn xộn. Thanh xanh vẫn là tiến độ trên đường.'],

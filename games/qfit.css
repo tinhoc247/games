@@ -1,42 +1,101 @@
-/* qfit.css – cửa sổ câu hỏi gọn, vừa khung hình, dùng chung cho TẤT CẢ game.
-   Chữ + khoảng cách co theo chiều cao màn hình (vh); nút "Kiểm tra / Tiếp tục" dính đáy.
-   Chỉ áp dụng cho hộp thoại là CÂU HỎI (có <h3> và đáp án/nút kiểm tra) nên không đụng các hộp thoại khác.
-   Nạp CUỐI CÙNG trong <head> (sau CSS của từng game). Cần trình duyệt hỗ trợ :has(); không hỗ trợ thì giữ giao diện cũ. */
-/* ===== Popup câu hỏi gọn: vừa khung hình, hạn chế tối đa phải cuộn =====
-   Chữ, khoảng cách co theo CHIỀU CAO màn hình (vh). Nút "Kiểm tra / Tiếp tục" luôn dính đáy. */
-#modal:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk){padding:clamp(4px,1vh,10px);align-items:center;top:var(--hh,0px)}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk){
-  width:min(1100px,98vw)!important;max-width:min(1100px,98vw)!important;
-  height:auto;margin:auto;max-height:94vh!important;max-height:calc(100dvh - var(--hh,0px) - 2 * clamp(4px,1vh,10px))!important;
-  padding:clamp(8px,1.6vh,18px) clamp(10px,2vw,22px)!important;
-  font-size:clamp(14px,2.3vh,20px);line-height:1.35;
-  border-radius:18px;overflow-y:auto;
-  display:flex;flex-direction:column;gap:clamp(3px,.8vh,8px);
+/* qfit.css – cửa sổ câu hỏi dùng chung cho TẤT CẢ game (v1.27).
+   - Chữ cỡ VỪA PHẢI (câu hỏi ~16–22px, đáp án ~14–18px), co nhẹ theo chiều cao màn hình.
+   - Mọi dòng chữ (câu hỏi, đáp án, ô chọn, ô điền) đều TỰ XUỐNG HÀNG, không bị cắt chữ.
+   - Nút "Kiểm tra / Tiếp tục" dính đáy để luôn bấm được.
+   Chỉ áp dụng cho hộp thoại là CÂU HỎI: qfit.js gắn class "qf" lên #modal .box (không dựa vào :has()).
+   Nạp CUỐI CÙNG trong <head> (sau CSS riêng của từng game) và đi cùng qfit.js. */
+
+/* --f: hệ số thu nhỏ do hàm fit() của từng game đặt (1 → 0.7) khi nội dung vẫn tràn khung. */
+#modal .box.qf{
+  --qf:var(--f,1);
+  width:min(1000px,98vw)!important;max-width:min(1000px,98vw)!important;
+  height:auto!important;margin:auto!important;
+  max-height:94vh!important;max-height:calc(100dvh - var(--hh,0px) - 12px)!important;
+  padding:clamp(8px,1.6vh,16px) clamp(10px,2vw,22px)!important;
+  font-size:calc(clamp(14px,2.1vh,18px)*var(--qf))!important;line-height:1.4!important;
+  border-radius:16px;overflow-y:auto;overflow-x:hidden;
+  display:flex;flex-direction:column;gap:clamp(4px,.9vh,9px);
+  text-align:center;overflow-wrap:anywhere;word-break:normal;
 }
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk)>*{flex:0 0 auto;margin-top:0;margin-bottom:0}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .dxpre{margin:0;padding:clamp(3px,.7vh,6px) 10px;font-size:clamp(13px,2.1vh,18px);line-height:1.25;border-radius:10px}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .dxpre small{font-size:clamp(11px,1.7vh,14px);line-height:1.2}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) h3{margin:0;font-size:clamp(16px,3.3vh,28px);line-height:1.3}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .opt{margin:0;padding:clamp(6px,1.3vh,13px) 16px;font-size:clamp(14px,2.4vh,21px);line-height:1.3;border-radius:12px}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .qimg{max-height:clamp(80px,18vh,200px);margin:0 auto}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .oimg{max-height:clamp(40px,10vh,100px)}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .retry{margin:0;font-size:clamp(13px,2vh,17px)}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .rw,#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .oi,#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .chip{font-size:clamp(13px,2.2vh,18px);margin-top:0;margin-bottom:0;padding:clamp(4px,.9vh,8px) 10px}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .rw select,#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .bl,#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .area select{font-size:clamp(13px,2.1vh,17px)}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .area{margin:0;padding:clamp(6px,1.2vh,12px) 12px;line-height:1.9}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .tray,#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .zone{margin:0}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .tbar{margin:0}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .ex,#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .ans{margin:0;padding:clamp(6px,1.2vh,12px) 14px;font-size:clamp(13px,2.1vh,18px);line-height:1.45}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) #fb{min-height:0}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) #fb p{margin:2px 0!important;font-size:clamp(15px,2.5vh,22px)!important}
-/* nút xác nhận / tiếp tục: luôn thấy được, dù nội dung dài phải cuộn */
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) #chk,#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk)>button:not(.opt),#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) #fb button{padding:clamp(7px,1.4vh,12px) 24px;font-size:clamp(15px,2.4vh,20px)}
-#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk)>#chk,#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk)>button:not(.opt){position:sticky;bottom:0;z-index:2;margin-top:auto}
-@media(max-height:520px){#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk){padding:6px 10px!important;gap:3px}#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) h3{font-size:15px}#modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .opt{font-size:13px;padding:5px 12px}}
-/* điện thoại dọc: thu gọn thêm vì dòng chữ bị ngắt nhiều */
-@media(max-width:520px){
-  #modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk){padding:8px 10px!important;gap:3px}
-  #modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) h3{font-size:clamp(15px,2.6vh,20px)}
-  #modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .opt{font-size:clamp(13px,2.1vh,17px);padding:6px 12px}
-  #modal .box:has(h3):has(.opt,.tbar,#ol,#fa,.area,.rw,#chk) .dxpre{font-size:13px;padding:3px 8px}
-}
+#modal .box.qf>*{flex:0 0 auto;margin-top:0!important;margin-bottom:0!important;max-width:100%}
+#modal .box.qf *{overflow-wrap:anywhere}
+
+/* câu hỏi */
+#modal .box.qf h3{margin:0!important;font-size:calc(clamp(16px,2.6vh,22px)*var(--qf))!important;line-height:1.35!important;
+  text-align:center!important;text-align-last:auto!important;text-wrap:balance;white-space:normal!important}
+#modal .box.qf .dxpre{margin:0;padding:clamp(3px,.7vh,6px) 10px;font-size:calc(clamp(13px,1.9vh,16px)*var(--qf))!important;line-height:1.3;border-radius:10px}
+#modal .box.qf .dxpre small{font-size:calc(clamp(11px,1.6vh,14px)*var(--qf))!important}
+
+/* đáp án trắc nghiệm / nút chọn */
+#modal .box.qf .opt,#modal .box.qf .tg2{
+  display:block;width:100%;margin:0!important;text-align:left;
+  font-size:calc(clamp(14px,2.1vh,18px)*var(--qf))!important;line-height:1.35!important;
+  padding:clamp(6px,1.2vh,11px) 14px!important;border-radius:12px;
+  white-space:normal!important;height:auto!important;min-height:0}
+
+/* hình */
+#modal .box.qf .qimg{max-height:clamp(80px,20vh,220px)!important;max-width:100%;width:auto;object-fit:contain;margin:0 auto;display:block}
+#modal .box.qf .oimg{max-height:clamp(36px,8vh,84px)!important;max-width:min(100%,260px);width:auto;object-fit:contain;margin:2px auto}
+#modal .box.qf .rw .oimg{margin:2px 0}
+#modal .box.qf .imgerr{font-size:13px}
+
+/* câu nối / chọn theo dòng: nhãn bên trái, ô chọn bên phải – hẹp thì tự xuống hàng */
+#modal .box.qf .rw,#modal .box.qf .oi,#modal .box.qf .chip{
+  font-size:calc(clamp(14px,2.1vh,18px)*var(--qf))!important;line-height:1.35;margin:0!important;white-space:normal}
+#modal .box.qf .rw{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:clamp(4px,.9vh,8px) 10px;text-align:left}
+#modal .box.qf .rw>span{flex:1 1 180px;min-width:0;white-space:normal}
+#modal .box.qf .rw .qf-sw{flex:2 1 320px;min-width:0}
+#modal .box.qf .rw .mk,#modal .box.qf .mk{flex:0 0 100%;text-align:left;font-size:calc(clamp(13px,1.9vh,16px)*var(--qf))!important;line-height:1.4;margin:0!important}
+#modal .box.qf .chip{display:inline-block;max-width:100%;padding:clamp(3px,.7vh,7px) 10px;margin:2px!important}
+#modal .box.qf .oi{padding:clamp(4px,.8vh,8px) 10px}
+#modal .box.qf .tray,#modal .box.qf .zone,#modal .box.qf .tbar{margin:0!important}
+#modal .box.qf .zone{min-height:44px}
+
+/* ô điền chỗ trống (dạng đoạn văn có {1} {2}…) */
+#modal .box.qf .area{margin:0!important;padding:clamp(6px,1.2vh,12px) 12px;text-align:left;
+  font-size:calc(clamp(14px,2.1vh,18px)*var(--qf))!important;line-height:1.9!important;white-space:pre-line}
+#modal .box.qf .bl{font-size:calc(clamp(13px,2vh,17px)*var(--qf))!important;white-space:normal;max-width:100%;display:inline-block}
+#modal .box.qf .mail{font-size:calc(clamp(14px,2vh,17px)*var(--qf))!important;line-height:1.7;margin:0}
+
+/* giải thích / đáp án đúng / kết quả */
+#modal .box.qf .ex,#modal .box.qf .ans{margin:0!important;padding:clamp(6px,1.1vh,11px) 14px!important;
+  font-size:calc(clamp(13px,2vh,17px)*var(--qf))!important;line-height:1.45!important;text-align:left}
+#modal .box.qf #fb{min-height:0}
+#modal .box.qf #fb p{margin:2px 0!important;font-size:calc(clamp(15px,2.3vh,20px)*var(--qf))!important}
+#modal .box.qf .hint{font-size:calc(clamp(12px,1.8vh,15px)*var(--qf))!important}
+#modal .box.qf .retry{margin:0;font-size:calc(clamp(13px,1.9vh,16px)*var(--qf))}
+
+/* nút Kiểm tra / Tiếp tục: dính đáy */
+#modal .box.qf #chk,#modal .box.qf>button:not(.opt):not(.tg2),#modal .box.qf #fb button{
+  font-size:calc(clamp(15px,2.3vh,19px)*var(--qf))!important;padding:clamp(7px,1.3vh,11px) 24px!important}
+#modal .box.qf>#chk,#modal .box.qf>button:not(.opt):not(.tg2){position:sticky;bottom:0;z-index:2;margin-top:auto!important}
+
+/* ô chọn mặc định (nếu qfit.js chưa kịp thay) vẫn gọn, không phình to */
+#modal .box.qf select{width:100%;max-width:100%;font-size:calc(clamp(14px,2vh,17px)*var(--qf))!important;padding:5px 8px}
+
+/* ===== Ô chọn tự xuống hàng (qfit.js thay cho <select>) ===== */
+.qf-sw{display:block;position:relative;min-width:0;max-width:100%;text-align:left}
+.qf-sw.in{display:inline-block;vertical-align:middle;margin:2px 4px}
+.qf-sw .qf-b{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+  margin:0;padding:6px 10px;min-height:38px;border:2px solid #0ea5e9;border-radius:10px;
+  background:var(--card,#fff);color:var(--ink,#1f2937);box-shadow:none!important;transform:none!important;
+  font:inherit;font-size:calc(clamp(14px,2.1vh,18px)*var(--f,1));font-weight:600;line-height:1.35;
+  text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer;height:auto}
+.qf-sw .qf-b span{flex:1 1 auto;min-width:0;white-space:normal}
+.qf-sw .qf-b i{flex:none;font-style:normal;font-size:.8em;opacity:.65}
+.qf-sw .qf-b.ph{font-weight:400;opacity:.8}
+.qf-sw .qf-b:focus-visible{outline:3px solid #f97316;outline-offset:1px}
+.qf-sw .qf-b:disabled{cursor:default;opacity:1;color:var(--ink,#1f2937);border-color:var(--line,#cbd5e1)}
+.qf-sw .qf-b:disabled i{display:none}
+.qf-sw.in .qf-b{width:auto;max-width:100%;min-height:0;padding:2px 10px;display:inline-flex}
+.qf-dd{position:fixed;z-index:2147483000;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--card,#fff);color:var(--ink,#1f2937);border:2px solid #0ea5e9;border-radius:12px;
+  box-shadow:0 10px 32px rgba(0,0,0,.35);padding:4px;text-align:left;
+  font-family:'Be Vietnam Pro','Segoe UI',Roboto,Arial,sans-serif}
+.qf-o{padding:8px 12px;margin:2px 0;border-radius:8px;cursor:pointer;
+  font-size:clamp(14px,2.1vh,18px);line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+.qf-o:hover,.qf-o:focus{background:rgba(14,165,233,.18);outline:none}
+.qf-o.on{background:rgba(249,115,22,.2);font-weight:700}
+.qf-o.nil{font-size:13px;opacity:.7;text-align:center}
+@media(max-height:520px){#modal .box.qf{padding:6px 10px!important;gap:3px}#modal .box.qf h3{font-size:15px!important}}
+@media(max-width:520px){#modal .box.qf{padding:8px 10px!important}#modal .box.qf .rw>span,#modal .box.qf .rw .qf-sw{flex-basis:100%}}

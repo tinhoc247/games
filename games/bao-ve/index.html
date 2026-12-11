@@ -250,7 +250,7 @@ body:has(.entry.gold){background:linear-gradient(135deg,#ffd43b,#ff922b 48%,#f06
 #avs{background:#e2e8f0;border:2px solid #94a3b8;border-radius:16px;padding:12px!important;gap:9px!important}
 .ecard .hint{color:#334155;font-weight:600}
 </style>
-<link rel="stylesheet" href="../qfit.css"></head><body><div class="wrap" id="app"></div><div id="toast"></div><div id="modal"><div class="box" id="mbox"></div></div><script>
+<link rel="stylesheet" href="../qfit.css"><script src="../qfit.js"></script></head><body><div class="wrap" id="app"></div><div id="toast"></div><div id="modal"><div class="box" id="mbox"></div></div><script>
 
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const CFG=window.FBCFG,ADM=window.APPMODE=='admin';let TOK=null,RT=null,ME=null,ADMPW=null,OFF=0,busy=false,DRG=-1,SK=0,CQ=null,CB=null,RCB=null,IU=null,DQ=null,H=[],ST={ok:0,bad:0},T=[{name:''}],cur=0,Q=[],CUR=[],RAW=null;const IM={},HW={on:false};
@@ -778,25 +778,6 @@ d.addEventListener('fullscreenchange',function(){if(!isF())chk()});
 d.addEventListener('webkitfullscreenchange',function(){if(!isF())chk()});
 setInterval(chk,700);
 ['keydown','keyup','keypress'].forEach(function(n){window.addEventListener(n,function(ev){if(paused){ev.stopImmediatePropagation();ev.preventDefault()}},true)});
-})();
-</script>
-<script id="selpk-js">
-/* Danh sách chọn đáp án rộng, tự xuống dòng (thay cho dropdown mặc định bị tràn khi đáp án dài) – chỉ dùng với chuột */
-(function(){var d=document,ov=null,st=d.createElement('style');
-st.textContent='#mbox select{max-width:100%;text-overflow:ellipsis}#selpk{position:fixed;inset:0;z-index:2147482000;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:14px}'
-+'#selpk .spb{width:min(760px,96vw);max-height:84vh;overflow:auto;background:var(--card,#fff);color:var(--ink,#1f2937);border-radius:16px;padding:10px;box-shadow:0 12px 40px rgba(0,0,0,.45);font-family:inherit}'
-+'#selpk .spt{font-weight:800;font-size:15px;padding:4px 6px 8px;opacity:.75}'
-+'#selpk .spi{padding:11px 14px;margin:5px 0;border:2px solid var(--line,#e5e7eb);border-radius:12px;font-size:17px;line-height:1.4;white-space:normal;overflow-wrap:anywhere;text-align:left;cursor:pointer}'
-+'#selpk .spi:hover,#selpk .spi:focus{border-color:#f97316;background:rgba(249,115,22,.12);outline:none}#selpk .spi.on{border-color:#f97316;font-weight:800;background:rgba(249,115,22,.2)}#selpk .spi.nil{font-size:14px;opacity:.7;text-align:center}';
-d.head.appendChild(st);
-function close(){if(ov){ov.remove();ov=null}}
-function open(s){close();ov=d.createElement('div');ov.id='selpk';var b=d.createElement('div');b.className='spb';var t=d.createElement('div');t.className='spt';t.textContent='Chọn đáp án';b.appendChild(t);
- Array.prototype.forEach.call(s.options,function(o,i){var it=d.createElement('div');it.className='spi'+(o.value===''?' nil':'')+(i===s.selectedIndex&&o.value!==''?' on':'');it.tabIndex=0;it.setAttribute('role','option');it.textContent=o.value===''?'— Bỏ chọn —':o.text;
-  var pick=function(ev){ev.stopPropagation();s.value=o.value;close();s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));try{s.focus()}catch(x){}};
-  it.addEventListener('click',pick);it.addEventListener('keydown',function(ev){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick(ev)}});b.appendChild(it)});
- ov.appendChild(b);ov.addEventListener('click',close);d.body.appendChild(ov);var on=b.querySelector('.spi.on');if(on)on.scrollIntoView({block:'center'})}
-d.addEventListener('mousedown',function(e){var s=e.target&&e.target.closest&&e.target.closest('#mbox select');if(!s||s.disabled||e.button!==0)return;if(window.matchMedia&&matchMedia('(pointer:coarse)').matches)return;e.preventDefault();open(s)},true);
-d.addEventListener('keydown',function(e){if(e.key==='Escape')close()},true);
 })();
 </script>
 </body></html>

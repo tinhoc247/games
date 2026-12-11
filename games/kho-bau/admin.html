@@ -250,7 +250,7 @@ button.vkb{all:unset;box-sizing:border-box;position:absolute;right:8px;top:50%;t
 .opt,.tg2,.mr3{transition:background-color .18s,box-shadow .18s,transform .12s,opacity .18s}
 }
 </style>
-<link rel="stylesheet" href="../../fonts/vn-font.css"><link rel="stylesheet" href="../qfit.css"></head><body>
+<link rel="stylesheet" href="../../fonts/vn-font.css"><link rel="stylesheet" href="../qfit.css"><script src="../qfit.js"></script></head><body>
 
 <div id="setup"><div class="setup ap sea">
  <h1>🏝️ Truy Tìm Kho Báu</h1>
@@ -1026,7 +1026,7 @@ window.pvUpdate=function(){var g=document.getElementById('gamev'),b=document.get
  var md=['🥇','🥈','🥉'],R=rows(),h='<div class="pvt">📍 Vị trí của bạn và đối thủ</div><div class="pvl">'+R.map(function(v,i){return '<span class="pvc'+(v.me?' me':'')+(v.z?' z':'')+'">'+(md[i]||(i+1)+'.')+' '+v.e+' '+v.n+' · '+(v.s>M?'🏆 Về đích':v.s==0?'Xuất phát':'Trạm '+v.s+'/'+M)+(v.z?' ❄️':'')+'</span>'}).join('')+'</div><button onclick="pvGo()">'+(T[cur].frozen?'❄️ Rã băng':T.length==1?'▶ Tiếp tục':'🎯 Trả lời câu hỏi')+'</button>';
  if(!b){document.body.insertAdjacentHTML('beforeend','<div id="pv"></div>');b=document.getElementById('pv')}
  if(b.dataset.h!=h){b.innerHTML=h;b.dataset.h=h}b.style.display='flex';g.style.height='calc(100% - '+b.offsetHeight+'px)'};
-var m0=modal;modal=function(h){m0(h);enhSel();pvUpdate()};
+var m0=modal;modal=function(h){m0(h);pvUpdate()};
 var c0=close_;close_=function(){c0();pvUpdate()};
 var r0=render;render=function(){r0();pvUpdate()};
 if(typeof drawGhosts=='function'){var d0=drawGhosts;drawGhosts=function(){d0();pvUpdate()}}
