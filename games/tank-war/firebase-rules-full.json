@@ -379,6 +379,50 @@
           }
         }
       }
+    },
+    "cafe": {
+      "sessions": {
+        ".read": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'",
+        ".indexOn": [
+          "lib"
+        ],
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'"
+        }
+      },
+      "quiz": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'"
+        }
+      },
+      "kicked": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'"
+        }
+      },
+      "players": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'",
+          "$id": {
+            ".write": "auth != null && auth.uid === $id && root.child('cafe/sessions/' + $code + '/status').exists() && !root.child('cafe/kicked/' + $code + '/' + $id).exists()",
+            ".validate": "newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 40 && (!newData.child('earned').exists() || (newData.child('earned').isNumber() && newData.child('earned').val() >= 0 && newData.child('earned').val() <= 1000000000)) && (!newData.child('ok').exists() || (newData.child('ok').isNumber() && newData.child('ok').val() >= 0 && newData.child('ok').val() <= 100000)) && (!newData.child('bad').exists() || (newData.child('bad').isNumber() && newData.child('bad').val() >= 0 && newData.child('bad').val() <= 100000)) && (!newData.child('served').exists() || (newData.child('served').isNumber() && newData.child('served').val() >= 0 && newData.child('served').val() <= 100000))"
+          }
+        }
+      },
+      "events": {
+        "$code": {
+          ".read": "auth != null",
+          ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com' && auth.token.firebase.sign_in_provider === 'password'",
+          "$e": {
+            ".write": "auth != null && !data.exists() && root.child('cafe/sessions/' + $code + '/status').val() === 'running' && !root.child('cafe/kicked/' + $code + '/' + auth.uid).exists()",
+            ".validate": "newData.child('f').val() === auth.uid && (newData.child('t').val() === 'cut' || newData.child('t').val() === 'steal') && newData.child('to').isString() && newData.child('m').isNumber() && newData.child('m').val() >= 0"
+          }
+        }
+      }
     }
   }
 }

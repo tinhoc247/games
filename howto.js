@@ -57,6 +57,11 @@
         ['👥', 'Nếu thầy/cô chia đội, điểm đội là <b>điểm trung bình</b> của các thành viên. Bảng xếp hạng hiện ở cuối.']
       ]
     },
+    'cafe': {
+      icon: '☕', name: 'Café Vui Vẻ',
+      goal: 'Quán có <b>doanh thu cao nhất</b> sẽ thắng.',
+      steps: [['🛒', 'Trả lời đúng để nhập hàng.'], ['👆', 'Bấm vào khách để phục vụ.'], ['🏪', 'Vào Cửa hàng để mở món, tăng giá, nâng cấp quán.']]
+    },
     'chay-dua': {
       icon: '🏁', name: 'Chạy đua',
       goal: 'Là người <b>về đích đầu tiên</b>. Cuộc đua kết thúc ngay khi có người về đích.',

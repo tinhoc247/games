@@ -1,7 +1,10 @@
 /* Phiên bản hệ thống. Mỗi lần điều chỉnh / vá lỗi: tăng số ở HUB_VERSION và thêm 1 dòng lên ĐẦU HUB_CHANGELOG.
    Quy ước: sửa lỗi nhỏ → v1.1, v1.2…; thay đổi lớn → v2.0. */
-window.HUB_VERSION = '1.28';
+window.HUB_VERSION = '1.31';
 window.HUB_CHANGELOG = [
+  ['1.31', '11/12/2026', 'Đua xe 3D: vá lỗi xe đứng 0 km/h không chạy tiếp được; phím WASD chạy cả khi bật bộ gõ tiếng Việt. Không cần đổi Rules.'],
+  ['1.30', '11/12/2026', 'Café: 2 chiêu đấu người thật, bài tập về nhà chơi với máy, nén rối mã. CẦN dán lại Rules (cafe/events).'],
+  ['1.29', '11/12/2026', 'Thêm game Café Vui Vẻ (online): thư viện câu hỏi chung, 50 avatar, bảng doanh thu cả lớp. CẦN dán lại Rules (thêm nhánh cafe).'],
   ['1.28', '11/12/2026', 'Sửa lỗi câu hỏi dài không kéo xuống được: ở Đổi Vàng và Bảo vệ vương quốc, cửa sổ câu hỏi bị đẩy tràn xuống đáy màn hình nên mất phần cuối và nút Kiểm tra; nay chiều cao cửa sổ tính đúng theo khoảng chừa phía trên, nội dung dài cuộn mượt (cả vuốt cảm ứng) và nút Kiểm tra / Tiếp tục luôn thấy được. Áp dụng cho cả 6 game. Không cần đổi Rules.'],
   ['1.27', '11/12/2026', 'Tất cả game: cửa sổ câu hỏi chữ cỡ vừa phải (câu hỏi ~16–22px, đáp án ~14–18px) và mọi dòng chữ đều tự XUỐNG HÀNG, không còn bị cắt chữ. Câu nối / điền chỗ trống: ô chọn đáp án dài tự xuống hàng, danh sách xổ ra rộng, đọc được đủ nội dung (thay cho dropdown mặc định của trình duyệt). Gộp về 2 file dùng chung games/qfit.css + games/qfit.js (bỏ bộ chọn riêng cũ của Bảo vệ và Kho báu). Không cần đổi Rules.'],
   ['1.26', '10/12/2026', 'Đua xe 3D: BỎ lái thử ở phòng chờ — phòng chờ/đếm ngược không điều khiển được xe (khóa phím, ẩn nút cảm ứng, bỏ nút "Lái thử ngay"); xe chỉ chạy được sau khi giáo viên bấm Bắt đầu và đếm ngược xong.'],

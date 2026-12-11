@@ -128,7 +128,7 @@
     document.body.className = 'game';
     EO = { name: MYP.name || '', img: avImg(MYP.av), seed: +S.seed || 12345, laps: +S.laps || 3, terrain: S.terrain === 'hill' ? 'hill' : 'plain', practice: true, color: DX.carColor(RO[ME] || {}, nTeams, DX.hash(ME)), num: DX.hash(ME) % 98 + 1 };
     E = DXE.create(cv, EO); resize(); $('#hCodeV').textContent = CODE;
-    E.on('obstacle', () => ask('ob')); E.on('box', () => { E.freeze(9999); ask('box'); });
+    E.on('obstacle', () => ask('ob')); E.on('box', () => { ask('box'); if (qOpen) E.freeze(9999); });
     E.on('crash', e => DXA.crash(e)); E.on('scrape', e => DXA.scrape(e));   /* âm thanh va chạm */
     E.on('lap', n => { sc += DX.PT_LAP; banner('🔁 Xong vòng ' + n + '/' + EO.laps + '   +' + DX.PT_LAP, 1600); Snd.step(); save(); });
     E.on('finish', finish);
@@ -211,8 +211,9 @@
 
   /* ================= Điều khiển ================= */
   const KM = { ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r', ArrowUp: 'u', w: 'u', W: 'u', ArrowDown: 'd', s: 'd', S: 'd', ' ': 'd' };
-  addEventListener('keydown', e => { const k = KM[e.key]; if (!k || phase === 'final' || e.target.tagName === 'INPUT') return; K[k] = 1; e.preventDefault(); Snd.unlock(); });
-  addEventListener('keyup', e => { const k = KM[e.key]; if (k) K[k] = 0; });
+  const CK = { KeyA: 'a', KeyD: 'd', KeyW: 'w', KeyS: 's' };   /* bộ gõ tiếng Việt đổi e.key, dùng thêm mã phím */
+  addEventListener('keydown', e => { const k = KM[e.key] || KM[CK[e.code]]; if (!k || phase === 'final' || e.target.tagName === 'INPUT') return; K[k] = 1; e.preventDefault(); Snd.unlock(); });
+  addEventListener('keyup', e => { const k = KM[e.key] || KM[CK[e.code]]; if (k) K[k] = 0; });
   addEventListener('blur', () => { K.l = K.r = K.u = K.d = 0; });
   [['bL', 'l'], ['bR', 'r'], ['bB', 'd'], ['bG', 'u']].forEach(([id, k]) => {
     const b = $('#' + id), on = e => { e.preventDefault(); K[k] = 1; b.classList.add('on'); Snd.unlock(); }, off = e => { e.preventDefault(); K[k] = 0; b.classList.remove('on'); };
@@ -220,7 +221,15 @@
   });
 
   /* ================= Vòng lặp vẽ ================= */
-  let last = 0;
+  let last = 0, lostT = 0;
+  /* chống kẹt xe: xe đang dừng mà không có câu hỏi trên màn hình thì mở lại câu hỏi hoặc cho chạy tiếp */
+  function unstick(run, dt) {
+    const s = E.S;
+    if (run && qOpen && $('#modal').style.display !== 'flex') {
+      if ((lostT += dt) > 1) { lostT = 0; qOpen.i = null; try { present(); } catch (_) { qOpen = null; document.body.classList.remove('q'); E.resume(); } }
+    } else lostT = 0;
+    if (run && !qOpen && (s.mode === 'hit' || (s.mode === 'freeze' && s.hold > 5))) E.resume();
+  }
   function loop(t) {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(.05, (t - last) / 1000); last = t;
@@ -228,6 +237,7 @@
     const run = phase === 'race';   /* phòng chờ / đếm ngược: KHÔNG điều khiển được xe */
     E.input('l', run && !qOpen && K.l); E.input('r', run && !qOpen && K.r);
     E.input('u', run && !qOpen && (autoGas ? !K.d : K.u)); E.input('d', run && !qOpen && K.d);
+    unstick(run, dt);
     if (phase !== 'count') E.step(dt);
     DXA.update(E.S, E.H, E.MAXV, run && !qOpen);                       /* tiếng động cơ / gió / nitro theo tốc độ */
     const oth = phase === 'race' || phase === 'final' ? others(dt) : null;

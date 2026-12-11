@@ -252,6 +252,30 @@
         return { control: 'admin.html?ctl=' + c.code };
       }
     }
+    ,{
+      id: 'cafe', name: 'Café Vui Vẻ', icon: '☕', tone: '#8A5A36',
+      tags: [['🌐', 'Online: cả lớp mở quán'], ['🛒', 'Trả lời đúng để nhập hàng'], ['🏆', 'Đua doanh thu']],
+      blurb: 'Mỗi bạn một quán: trả lời đúng để nhập hàng, phục vụ khách, nâng cấp quán và đua doanh thu.',
+      dir: 'games/cafe/', ns: 'cafe/', match: k => !!k.game,
+      options: [
+        { key: 'mode', label: 'Kết thúc khi', type: 'select', def: 'time', choices: [['time', 'Hết giờ'], ['goal', 'Có quán đạt doanh thu mục tiêu'], ['home', 'Bài tập về nhà: chơi với máy']] },
+        { key: 'from', label: 'Mở từ', type: 'datetime', def: () => dt(Date.now()), showIf: o => o.mode === 'home' },
+        { key: 'to', label: 'Đóng lúc', type: 'datetime', def: () => dt(Date.now() + 7 * 864e5), showIf: o => o.mode === 'home' },
+        { key: 'bots', label: 'Số quán máy', type: 'select', def: '3', choices: [['1', '1'], ['3', '3']], showIf: o => o.mode === 'home' },
+        { key: 'dif', label: 'Độ khó máy', type: 'select', def: '1', choices: [['0', 'Dễ'], ['1', 'Vừa'], ['2', 'Khó']], showIf: o => o.mode === 'home' },
+        { key: 'dur', label: 'Thời gian mỗi lượt (phút)', type: 'number', def: 8, min: 1, showIf: o => o.mode !== 'goal' },
+        { key: 'goal', label: 'Doanh thu mục tiêu ($)', type: 'number', def: 15000, min: 500, showIf: o => o.mode === 'goal' }
+      ],
+      async create(c) {
+        const home = c.o.mode === 'home', st = home ? new Date(c.o.from).getTime() : 0, en = home ? new Date(c.o.to).getTime() : 0;
+        if (home && !(st > 0 && en > st && en > c.now)) throw Error('Kiểm tra lại thời điểm mở và đóng bài tập.');
+        await fb('cafe/quiz/' + c.code, 'PUT', c.qs);
+        await fb('cafe/sessions/' + c.code, 'PUT', { code: c.code, title: c.title, status: home ? 'running' : 'waiting', nq: c.nq,
+          mode: home ? 'home' : c.o.mode === 'goal' ? 'goal' : 'time', ...(home ? { start: st, end: en, bots: +c.o.bots || 3, dif: +c.o.dif } : {}), dur: Math.max(1, +c.o.dur || 8), goal: Math.max(500, +c.o.goal || 15000),
+          admin: c.me, created: c.now, lib: c.bank.id, game: 'cafe' });
+        return { control: 'admin.html?ctl=' + c.code };
+      }
+    }
     /* ---- MẪU THÊM GAME MỚI (bỏ comment, sửa lại) ----
     ,{
       id: 'ten-game', name: 'Tên game', icon: '🎲', tone: '#2A6F4E',
@@ -489,8 +513,8 @@
   async function freeCode() {
     for (let i = 0; i < 8; i++) {
       const c = rid(5);
-      const [a, b, d, e] = await Promise.all([fb('gold/sessions/' + c, 'GET', undefined, 'shallow=true'), fb('sessions/' + c, 'GET', undefined, 'shallow=true'), fb('race/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null), fb('dx/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null)]);
-      if (a == null && b == null && d == null && e == null) return c;
+      const [a, b, d, e, f] = await Promise.all([fb('gold/sessions/' + c, 'GET', undefined, 'shallow=true'), fb('sessions/' + c, 'GET', undefined, 'shallow=true'), fb('race/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null), fb('dx/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null), fb('cafe/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null)]);
+      if (a == null && b == null && d == null && e == null && f == null) return c;
     }
     throw Error('Không tìm được mã trống, thử lại.');
   }
@@ -536,7 +560,7 @@
       if (s.mode === 'offline') return now > s.end ? 'ended' : now < s.start ? 'waiting' : 'running';
       return s.status === 'ended' || (s.end && now > s.end + 3e5) ? 'ended' : s.status === 'running' ? 'running' : 'waiting';
     }
-    if (g.id === 'tank-war' && s.mode === 'solo' && s.start && s.end && s.status !== 'ended') return now > s.end ? 'ended' : now < s.start ? 'waiting' : 'running';
+    if ((g.id === 'tank-war' && s.mode === 'solo' || g.id === 'cafe' && s.mode === 'home') && s.start && s.end && s.status !== 'ended') return now > s.end ? 'ended' : now < s.start ? 'waiting' : 'running';
     return s.status === 'ended' || (s.status === 'running' && s.end && now >= s.end) ? 'ended' : s.status === 'running' ? 'running' : 'waiting';
   }
   /* Vùng gốc (Kho báu): mỗi phiên chứa cả bộ câu hỏi (q), tải hết sẽ rất nặng.
@@ -587,7 +611,7 @@
     if (!S.admin) throw Error('Cần đăng nhập admin.');
     const g = GAMES.find(x => x.id === it.game); if (!g) throw Error('Không rõ game.');
     /* xoá sạch mọi nhánh của mã; 'sessions' để CUỐI để nếu lỗi giữa chừng vẫn còn trong danh sách và bấm xoá lại được */
-    const parts = g.id === 'kho-bau' ? ['results', 'live', 'sessions'] : g.id === 'tank-war' ? ['players', 'quiz', 'events', 'sessions'] : g.id === 'chay-dua' ? ['players', 'logs', 'quiz', 'events', 'sessions'] : g.id === 'dua-xe' ? ['players', 'roster', 'live', 'logs', 'quiz', 'sessions'] : g.id === 'bao-ve' ? ['players', 'logs', 'quiz', 'moves', 'events', 'sessions'] : ['players', 'logs', 'quiz', 'events', 'sessions'];
+    const parts = g.id === 'cafe' ? ['players', 'kicked', 'events', 'quiz', 'sessions'] : g.id === 'kho-bau' ? ['results', 'live', 'sessions'] : g.id === 'tank-war' ? ['players', 'quiz', 'events', 'sessions'] : g.id === 'chay-dua' ? ['players', 'logs', 'quiz', 'events', 'sessions'] : g.id === 'dua-xe' ? ['players', 'roster', 'live', 'logs', 'quiz', 'sessions'] : g.id === 'bao-ve' ? ['players', 'logs', 'quiz', 'moves', 'events', 'sessions'] : ['players', 'logs', 'quiz', 'events', 'sessions'];
     for (const p of parts) await fb(g.ns + p + '/' + it.code, 'DELETE');
     forget(it.code);
     /* Hết phiên của Đổi Vàng / Bảo vệ thì dọn luôn gold/ts (mỗi học sinh 1 mục giờ máy chủ, không gắn với mã) */
