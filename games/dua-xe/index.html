@@ -225,10 +225,12 @@
   /* chống kẹt xe: xe đang dừng mà không có câu hỏi trên màn hình thì mở lại câu hỏi hoặc cho chạy tiếp */
   function unstick(run, dt) {
     const s = E.S;
-    if (run && qOpen && $('#modal').style.display !== 'flex') {
+    if (run && qOpen && ($('#modal').style.display !== 'flex' || $('#mbox').offsetHeight < 40)) {
       if ((lostT += dt) > 1) { lostT = 0; qOpen.i = null; try { present(); } catch (_) { qOpen = null; document.body.classList.remove('q'); E.resume(); } }
     } else lostT = 0;
     if (run && !qOpen && (s.mode === 'hit' || (s.mode === 'freeze' && s.hold > 5))) E.resume();
+    if (run && !qOpen && !finTs && s.mode === 'finished') E.reset();
+    if (phase === 'count' && S && now() > +S.startedAt + 12000) { try { CDX && CDX(); } catch (_) {} CDX = null; $('#ovC').style.display = 'none'; startRace(false); }   /* đếm ngược bị treo */
   }
   function loop(t) {
     raf = requestAnimationFrame(loop);
