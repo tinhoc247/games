@@ -59,8 +59,15 @@
     },
     'cafe': {
       icon: '☕', name: 'Café Vui Vẻ',
-      goal: 'Quán có <b>doanh thu cao nhất</b> sẽ thắng.',
-      steps: [['🛒', 'Trả lời đúng để nhập hàng.'], ['👆', 'Bấm vào khách để phục vụ.'], ['🏪', 'Vào Cửa hàng để mở món, tăng giá, nâng cấp quán.']]
+      goal: 'Quán có <b>doanh thu cao nhất</b> khi hết giờ sẽ thắng (hoặc quán đầu tiên chạm mốc doanh thu thầy/cô đặt ra). Tiêu tiền nâng cấp <b>không làm tụt hạng</b>, vì xếp hạng tính theo tổng tiền đã kiếm được.',
+      steps: [
+        ['👆', '<b>Phục vụ khách</b>: khách ngồi vào bàn và gọi món. Khi khách sáng lên (quán còn đủ hàng), <b>bấm vào khách</b> để phục vụ và nhận tiền. Mỗi khách có <b>thanh kiên nhẫn</b> xanh → vàng → đỏ, đợi quá lâu là khách bỏ đi.'],
+        ['📦', '<b>Nhập hàng</b>: món nào hết thì không bán được. <b>Trả lời đúng câu hỏi</b> để nhập thêm phần cho mỗi món (quán càng lên cấp, mỗi câu đúng nhập càng nhiều). Trả lời sai thì chưa nhập được hàng, em đọc kỹ rồi thử lại.'],
+        ['🏪', '<b>Cửa hàng</b> (dùng tiền kiếm được): mở món mới giá cao hơn (🥖 Bánh mì → 🥐 Bánh sừng bò → 🍩 Bánh vòng → 🧁 Cupcake → 🍰 Bánh kem → 🍜 Phở bò), <b>nâng giá bán</b> từng món, và <b>nâng cấp quán</b> (nhiều chỗ ngồi hơn, nhập được nhiều phần hơn, khách đến nhanh hơn, tiền boa cao hơn).'],
+        ['⚡', '<b>Chiêu hỗ trợ</b> (mua trong Cửa hàng): 📦 Kho đầy ắp = +5 phần cho mọi món đang bán · 🔔 Giờ cao điểm = 25 giây khách đến nhanh gấp đôi · 💎 Khách sộp = 20 giây mọi đơn trả gấp đôi.'],
+        ['🔌', '<b>Chiêu đấu với bạn</b> (cần có quán đối thủ): 🔌 Cúp điện = quán đang dẫn đầu ngừng bán 20 giây · 🕵️ Học lỏm công thức = lấy 8% doanh thu của quán dẫn đầu. Coi chừng, quán em cũng có thể bị bạn phá (cúp điện, học lỏm, làm đổ kho mất 30% hàng, dụ khách đi). Bị phá thì bình tĩnh nhập hàng lại nhé!'],
+        ['🏆', '<b>Bảng xếp hạng</b> doanh thu của cả lớp luôn cập nhật. Mẹo: luôn giữ đủ hàng, mở món đắt sớm và nâng cấp quán trước khi dùng chiêu.']
+      ]
     },
     'chay-dua': {
       icon: '🏁', name: 'Chạy đua',

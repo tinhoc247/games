@@ -1,7 +1,8 @@
 /* Phiên bản hệ thống. Mỗi lần điều chỉnh / vá lỗi: tăng số ở HUB_VERSION và thêm 1 dòng lên ĐẦU HUB_CHANGELOG.
    Quy ước: sửa lỗi nhỏ → v1.1, v1.2…; thay đổi lớn → v2.0. */
-window.HUB_VERSION = '1.32';
+window.HUB_VERSION = '1.33';
 window.HUB_CHANGELOG = [
+  ['1.33', '14/12/2026', 'Café Vui Vẻ: phòng chờ hiện đầy đủ hướng dẫn cách chơi (phục vụ khách, nhập hàng, Cửa hàng, chiêu hỗ trợ, chiêu đấu với bạn, cách tính xếp hạng); màn hình nhập tên / chọn avatar cũng hiện hướng dẫn để học sinh đọc trước khi vào quán. Không cần đổi Rules.'],
   ['1.32', '11/12/2026', 'Đua xe 3D: thêm gỡ kẹt khi khung câu hỏi trống, đếm ngược bị treo.'],
   ['1.31', '11/12/2026', 'Đua xe 3D: vá lỗi xe đứng 0 km/h không chạy tiếp được; phím WASD chạy cả khi bật bộ gõ tiếng Việt. Không cần đổi Rules.'],
   ['1.30', '11/12/2026', 'Café: 2 chiêu đấu người thật, bài tập về nhà chơi với máy, nén rối mã. CẦN dán lại Rules (cafe/events).'],
