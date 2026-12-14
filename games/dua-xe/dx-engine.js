@@ -448,7 +448,9 @@
         const dx = dt * 2.1 * Math.min(1, .25 + sp);
         if (H.l) S.x -= dx; else if (H.r) S.x += dx;
         S.lean += ((H.r - H.l) - S.lean) * Math.min(1, dt * 8);
-        S.x -= dx * sp * seg.curve * CENT;
+        /* lực ly tâm bị chặn trần (≤ 60% lực bẻ lái) và tắt khi đang bẻ lái ra khỏi lan can → luôn thoát được khi bị kẹt */
+        const awayRail = S.rail && ((S.x < 0 && H.r) || (S.x > 0 && H.l));
+        if (!awayRail) S.x -= dx * clamp(sp * seg.curve * CENT, -.6, .6);
         if (H.u) S.speed += ACC * (S.nitro > 0 ? 2.4 : 1) * dt; else if (H.d) S.speed += BRK * dt; else S.speed += DEC * dt;
         S.speed -= clamp((seg.y2 - seg.y1) / SEG, -.6, .6) * MAXV * GRAV * dt;   /* lên dốc chậm lại, xuống dốc nhanh hơn */
         S.braking = !!H.d && S.speed > 100;
@@ -460,8 +462,10 @@
           S.speed *= Math.max(0, 1 - 1.5 * dt - (S.rail ? 0 : .12 * sp1));
           if (!S.rail && sp1 > .25) { S.shake = Math.max(S.shake, .25 + .35 * sp1); S.wob = Math.max(S.wob, .5); }
           S.rail = 1; S.railT -= dt;
+          S.railS = (S.railS || 0) + dt;
+          if (S.railS > 1.5) { S.x = sd * (RAIL - .25); S.railS = 0; S.rail = 0; }   /* chống kẹt: kẹt sát lan can quá 1,5 giây thì tự nhích ra khỏi lan can */
           if (sp1 > .1) { if (Math.random() < dt * 40) sparks(.5 + sd * .15, .9, 1 + (sp1 * 2 | 0), -sd, .1); if (S.railT <= 0) { S.railT = .22; emit('scrape', { p: sp1 }); } }
-        } else S.rail = 0;
+        } else { S.rail = 0; S.railS = 0; }
         S.x = clamp(S.x, -2.2, 2.2);
         S.speed = clamp(S.speed, 0, maxV);
       } else if (S.mode === 'hit' || S.mode === 'freeze') {

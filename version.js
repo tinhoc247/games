@@ -1,7 +1,11 @@
 /* Phiên bản hệ thống. Mỗi lần điều chỉnh / vá lỗi: tăng số ở HUB_VERSION và thêm 1 dòng lên ĐẦU HUB_CHANGELOG.
    Quy ước: sửa lỗi nhỏ → v1.1, v1.2…; thay đổi lớn → v2.0. */
-window.HUB_VERSION = '1.33';
+window.HUB_VERSION = '1.37';
 window.HUB_CHANGELOG = [
+  ['1.37', '14/12/2026', 'Đua xe 3D: vá lỗi xe kẹt sát lan can ở khúc cua gắt, bấm trái/phải không thoát ra được (giảm lực ly tâm, bẻ lái ra khỏi lan can luôn có tác dụng, tự nhích ra nếu kẹt quá 1,5 giây). Không cần đổi Rules.'],
+  ['1.36', '14/12/2026', 'Café Vui Vẻ: trả lời sai thì hiện rõ đáp án đúng (chữ trên thông báo + tô xanh đáp án) rồi mới bắt làm lại câu đó. Không cần đổi Rules.'],
+  ['1.35', '14/12/2026', 'Café Vui Vẻ: trả lời sai phải làm lại đúng câu đó đến khi đúng mới được cộng món (đóng khung câu hỏi rồi mở lại vẫn ra câu đó). Không cần đổi Rules.'],
+  ['1.34', '14/12/2026', 'Vá lỗi bấm nút Tiếp tục nhiều lần làm một câu hỏi bị tính đúng/sai nhiều lần (Café còn được cộng món nhiều lần). Không cần đổi Rules.'],
   ['1.33', '14/12/2026', 'Café Vui Vẻ: phòng chờ hiện đầy đủ hướng dẫn cách chơi (phục vụ khách, nhập hàng, Cửa hàng, chiêu hỗ trợ, chiêu đấu với bạn, cách tính xếp hạng); màn hình nhập tên / chọn avatar cũng hiện hướng dẫn để học sinh đọc trước khi vào quán. Không cần đổi Rules.'],
   ['1.32', '11/12/2026', 'Đua xe 3D: thêm gỡ kẹt khi khung câu hỏi trống, đếm ngược bị treo.'],
   ['1.31', '11/12/2026', 'Đua xe 3D: vá lỗi xe đứng 0 km/h không chạy tiếp được; phím WASD chạy cả khi bật bộ gõ tiếng Việt. Không cần đổi Rules.'],
