@@ -1,7 +1,9 @@
 /* Phiên bản hệ thống. Mỗi lần điều chỉnh / vá lỗi: tăng số ở HUB_VERSION và thêm 1 dòng lên ĐẦU HUB_CHANGELOG.
    Quy ước: sửa lỗi nhỏ → v1.1, v1.2…; thay đổi lớn → v2.0. */
-window.HUB_VERSION = '1.37';
+window.HUB_VERSION = '1.39';
 window.HUB_CHANGELOG = [
+  ['1.39', '15/12/2026', 'Café Vui Vẻ: trả lời sai thì giữ nguyên khung câu hỏi (đáp án đúng vẫn được tô sẵn trong câu), không tự chuyển tiếp, hiện nút Làm lại; bỏ dòng đáp án thừa trên thông báo. Không cần đổi Rules.'],
+  ['1.38', '15/12/2026', 'Café Vui Vẻ: sửa bảng kết quả cuối game bị cắt mất phần trên (không cuộn lên được khi nhiều quán). Xếp hạng mới: cấp quán cao nhất → số câu đúng → số tiền; bảng hiển thị thêm cấp quán và số câu đúng; trang giáo viên thêm cột Cấp. Rules: nên dán lại firebase-rules-full.json (thêm trường lv, không dán vẫn chạy).'],
   ['1.37', '14/12/2026', 'Đua xe 3D: vá lỗi xe kẹt sát lan can ở khúc cua gắt, bấm trái/phải không thoát ra được (giảm lực ly tâm, bẻ lái ra khỏi lan can luôn có tác dụng, tự nhích ra nếu kẹt quá 1,5 giây). Không cần đổi Rules.'],
   ['1.36', '14/12/2026', 'Café Vui Vẻ: trả lời sai thì hiện rõ đáp án đúng (chữ trên thông báo + tô xanh đáp án) rồi mới bắt làm lại câu đó. Không cần đổi Rules.'],
   ['1.35', '14/12/2026', 'Café Vui Vẻ: trả lời sai phải làm lại đúng câu đó đến khi đúng mới được cộng món (đóng khung câu hỏi rồi mở lại vẫn ra câu đó). Không cần đổi Rules.'],
