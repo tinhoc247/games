@@ -14,7 +14,7 @@
 <div id="hudx">
   <div class="hx" id="hTL"><div class="pn"><div class="r1"><span>Vòng:</span><b id="hLap">1/3</b></div><div class="r1"><span>Hạng</span><b class="pos" id="hPos">1<small>/1</small></b></div><div class="r3" id="hSc">⭐ 0 điểm</div><div class="r3" style="color:#fff;opacity:.9;font-size:clamp(12px,1.4vw,16px)">🔑 Mã: <b id="hCodeV"></b></div></div></div>
   <div class="hx" id="hTR"><div class="pn"><div class="r1"><span>Còn lại:</span><b id="hTime">07:00</b></div><div class="ln"></div><div class="r2"><span>Vòng:</span><b id="hLapT">00:00.0</b></div><div class="r2"><span>Tốt nhất:</span><b id="hBest">--:--.-</b></div></div></div>
-  <div class="hx" id="hMM"><canvas id="mm" width="160" height="160"></canvas></div>
+  <div class="hx" id="hMM"><canvas id="mm" width="200" height="200"></canvas></div>
   <div class="hx" id="hBL"><span class="hc stk" id="hStk"></span></div>
   <div class="hx" id="hBR"><span class="hc"><span class="spd" id="hSpd">0</span><small>km/h</small></span><div id="nit"><i></i></div></div>
 </div>
@@ -126,7 +126,7 @@
   }
   function setupEngine(lv0) {
     document.body.className = 'game';
-    EO = { name: MYP.name || '', img: avImg(MYP.av), seed: +S.seed || 12345, laps: +S.laps || 3, terrain: S.terrain === 'hill' ? 'hill' : 'plain', practice: true, color: DX.carColor(RO[ME] || {}, nTeams, DX.hash(ME)), num: DX.hash(ME) % 98 + 1 };
+    EO = { name: MYP.name || '', img: avImg(MYP.av), seed: +S.seed || 12345, laps: +S.laps || 3, terrain: S.terrain === 'hill' ? 'hill' : 'plain', layout: S.layout || 'random', practice: true, color: DX.carColor(RO[ME] || {}, nTeams, DX.hash(ME)), num: DX.hash(ME) % 98 + 1 };
     E = DXE.create(cv, EO); resize(); $('#hCodeV').textContent = CODE;
     E.on('obstacle', () => ask('ob')); E.on('box', () => { ask('box'); if (qOpen) E.freeze(9999); });
     E.on('crash', e => DXA.crash(e)); E.on('scrape', e => DXA.scrape(e));   /* âm thanh va chạm */
@@ -190,7 +190,7 @@
     const tms = nTeams > 0 ? DX.TEAMS.slice(0, nTeams).map((t, i) => `<span class="tm" style="background:${t.c}">${t.e} ${L.filter(([, v]) => DX.teamOf(v) === i).length}</span>`).join('') : '';
     const me = RO[ME] || {}, mt = myTeam >= 0 ? `<div class="row"><span class="tm" style="background:${DX.TEAMS[myTeam].c}">${DX.TEAMS[myTeam].e} Em thuộc ${teamName(myTeam)}</span></div>` : '';
     const k = `${L.length}|${nTeams}|${autoGas}`; if (w.dataset.k === k) return; w.dataset.k = k;
-    w.innerHTML = `<div style="font-size:42px">🏎️</div><h2>Đang chờ xuất phát…</h2>${window.HowTo ? HowTo.block('dua-xe', CODE) : ''}${mt}<div class="row"><span class="tm" style="background:${EO.terrain === 'hill' ? '#8a5a2b' : '#3f9b3f'}">${EO.terrain === 'hill' ? '⛰️ Đường đua: Đồi núi · dốc cao, cua gấp' : '🏞️ Đường đua: Đồng bằng · đường rộng, thoải'}</span></div>
+    w.innerHTML = `<div style="font-size:42px">🏎️</div><h2>Đang chờ xuất phát…</h2>${window.HowTo ? HowTo.block('dua-xe', CODE) : ''}${mt}<div class="row"><span class="tm" style="background:${EO.terrain === 'hill' ? '#8a5a2b' : '#3f9b3f'}">${EO.terrain === 'hill' ? '⛰️ Đường đua: Đồi núi · dốc cao, cua gấp' : '🏞️ Đường đua: Đồng bằng · đường rộng, thoải'}</span>${EO.layout && EO.layout !== 'random' ? `<span class="tm" style="background:#475569">🗺️ Hình dạng: ${DXE.LAYOUT_NAMES[EO.layout] || ''}</span>` : ''}</div>
       <div class="keys">Khi bắt đầu, lái xe: <b>←</b> <b>→</b> rẽ · <b>↑</b> ga · <b>↓</b> phanh (hoặc nút trên màn hình). Va <b>chướng ngại</b> sẽ phải trả lời câu hỏi; chạm <b>hộp ❓</b> để tăng tốc!</div>
       <div class="row"><label><input type="checkbox" id="lbA"${autoGas ? ' checked' : ''}> Ga tự động (chỉ cần lái và phanh)</label></div>
       ${tms ? `<div class="row">${tms}</div>` : ''}<div class="plist">${L.map(([id, r]) => `<span class="pc${id === ME ? ' me' : ''}">${avOf(r.av)} ${esc(r.name)}</span>`).join('')}</div>
@@ -313,11 +313,19 @@
     drawMap();
   }
   function drawMap() {
-    const c = $('#mm').getContext('2d'), w = c.canvas.width, p = 12, m = E.T.map; c.clearRect(0, 0, w, w);
-    c.lineWidth = 5; c.strokeStyle = '#fff9'; c.lineJoin = 'round'; c.beginPath(); m.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](p + q[0] * (w - 2 * p), p + q[1] * (w - 2 * p))); c.closePath(); c.stroke();
-    const dot = (d, col, r) => { const q = E.T.mapAt(((d % E.LEN) + E.LEN) % E.LEN / 200); c.fillStyle = col; c.beginPath(); c.arc(p + q[0] * (w - 2 * p), p + q[1] * (w - 2 * p), r, 0, 7); c.fill(); };
-    if (phase === 'race' || phase === 'final') for (const id in LV) { if (id === ME || !RO[id] || LV[id].fin > 0) continue; dot(LV[id].s, DX.carColor(RO[id], nTeams, DX.hash(id)), 3); }
-    dot(E.S.dist, '#facc15', 6); c.strokeStyle = '#111'; c.lineWidth = 1.5; c.stroke();
+    const c = $('#mm').getContext('2d'), w = c.canvas.width, p = 14, m = E.T.map, X = q => p + q[0] * (w - 2 * p), Y = q => p + q[1] * (w - 2 * p);
+    c.clearRect(0, 0, w, w); c.lineJoin = 'round'; c.lineCap = 'round';
+    const path = () => { c.beginPath(); m.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](X(q), Y(q))); c.closePath(); };
+    path(); c.lineWidth = 11; c.strokeStyle = '#1f2937'; c.stroke();            /* viền tối của đường đua */
+    path(); c.lineWidth = 7; c.strokeStyle = '#e5e7eb'; c.stroke();             /* mặt đường */
+    path(); c.lineWidth = 2; c.strokeStyle = '#6b7280'; c.setLineDash([6, 7]); c.stroke(); c.setLineDash([]);   /* vạch giữa đường */
+    const s0 = m[0], s1 = m[1] || m[0], ang = Math.atan2(Y(s1) - Y(s0), X(s1) - X(s0));   /* vạch xuất phát / về đích + mũi tên hướng chạy */
+    c.save(); c.translate(X(s0), Y(s0)); c.rotate(ang);
+    for (let k = 0; k < 4; k++) { c.fillStyle = k % 2 ? '#fff' : '#111'; c.fillRect(-2, -8 + k * 4, 4, 4); }
+    c.fillStyle = '#ef4444'; c.beginPath(); c.moveTo(13, 0); c.lineTo(5, -5); c.lineTo(5, 5); c.closePath(); c.fill(); c.restore();
+    const dot = (d, col, r) => { const q = E.T.mapAt(((d % E.LEN) + E.LEN) % E.LEN / 200); c.fillStyle = col; c.beginPath(); c.arc(X(q), Y(q), r, 0, 7); c.fill(); };
+    if (phase === 'race' || phase === 'final') for (const id in LV) { if (id === ME || !RO[id] || LV[id].fin > 0) continue; dot(LV[id].s, DX.carColor(RO[id], nTeams, DX.hash(id)), 3.5); }
+    dot(E.S.dist, '#facc15', 6.5); c.strokeStyle = '#111'; c.lineWidth = 1.8; c.stroke();
   }
 
   /* ================= Va chạm → câu hỏi ================= */

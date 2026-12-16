@@ -200,6 +200,7 @@
         { key: 'raceMin', label: 'Thời gian đua (phút)', type: 'number', def: 7, min: 1 },
         { key: 'finalMin', label: 'Thời gian thử thách cuối (phút)', type: 'number', def: 2, min: 1 },
         { key: 'terrain', label: 'Đường đua', type: 'select', def: 'plain', choices: [['plain', '🏞️ Đồng bằng: đường rộng, phẳng, cua thoải (dễ lái)'], ['hill', '⛰️ Đồi núi: dốc cao, cua gấp, lên dốc chậm – xuống dốc nhanh']] },
+        { key: 'layout', label: 'Hình dạng đường đua (hiện ở bản đồ góc dưới bên phải)', type: 'select', def: 'random', choices: [['random', '🎲 Ngẫu nhiên: nhiều khúc cua lắt léo (như cũ)'], ['oval', '⭕ Bầu dục: 2 khúc cua lớn, 2 đoạn thẳng dài'], ['rect', '▭ Hình chữ nhật: 4 góc cua vuông'], ['tri', '🔺 Hình tam giác: 3 góc cua'], ['chic', '🌀 Bầu dục có khúc uốn chữ S trên đoạn thẳng']] },
         { key: 'fq', label: 'Số câu thử thách cuối', type: 'number', def: 5, min: 1 },
         { key: 'teams', label: 'Số đội (0 = chỉ tính cá nhân, tối đa 6)', type: 'number', def: 4, min: 0 }
       ],
@@ -212,6 +213,7 @@
           finalSec: Math.round(Math.max(1, Math.min(30, +o.finalMin || 2)) * 60), fq: Math.max(1, Math.min(20, +o.fq || 5)),
           teams: Math.max(0, Math.min(6, Math.floor(+o.teams || 0))), seed: (Math.random() * 2147483646 | 0) + 1,
           terrain: o.terrain === 'hill' ? 'hill' : 'plain',
+          layout: ['oval', 'rect', 'tri', 'chic'].indexOf(o.layout) >= 0 ? o.layout : 'random',
           admin: c.me, created: c.now, lib: c.bank.id, game: 'dua-xe'
         });
         return { control: 'admin.html?ctl=' + c.code };

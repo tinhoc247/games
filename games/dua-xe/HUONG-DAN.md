@@ -4,6 +4,7 @@ Game ôn tập cho **45–50 học sinh chơi cùng lúc**, tổng khoảng **10
 
 ## 1. Cách tạo và chơi
 1. Hub → chọn **Đua xe 3D** → chọn bộ câu hỏi → đặt số vòng, thời gian đua, thời gian thử thách cuối, số câu thử thách, số đội (0 = chỉ cá nhân).
+   - **Hình dạng đường đua** (chọn khi tạo mã): Ngẫu nhiên (như cũ) · Bầu dục · Hình chữ nhật · Hình tam giác · Bầu dục có khúc uốn chữ S. Kết hợp được với Đồng bằng / Đồi núi. Hình dạng hiện ở bản đồ nhỏ góc dưới bên phải màn hình đua (ô vuông đỏ-trắng là vạch xuất phát, mũi tên đỏ là hướng chạy, chấm vàng là xe của mình).
 2. Học sinh nhập mã ở trang chủ, nhập tên, chọn nhân vật. Vào phòng chờ có hướng dẫn; **xe chưa điều khiển được** cho đến khi giáo viên bấm Bắt đầu và đếm ngược xong. Nếu có chia đội, hệ thống **tự chia đội cân bằng** (vào đội đang ít người nhất).
 3. Admin bấm **▶ Bắt đầu** → cả lớp đếm ngược 3‑2‑1‑GO cùng lúc (theo giờ máy chủ).
 4. Admin có thể bấm **⏭ Sang thử thách cuối** (rút ngắn giai đoạn đua) hoặc **⏹ Kết thúc**. Hết giờ chung thì phòng tự kết thúc.

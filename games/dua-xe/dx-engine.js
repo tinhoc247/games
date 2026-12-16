@@ -33,7 +33,17 @@
   };
   const START = { road: '#fff', grass: '#79c459', rumble: '#fafafa' };
 
-  function buildTrack(seed, laps, terrain) {
+  /* Các kiểu đường đua cố định. turns: các khúc cua (độ, cộng lại 360°); ratio: độ dài tương đối các đoạn thẳng (đoạn đầu là đoạn có vạch xuất phát);
+     chic: số khúc uốn chữ S chèn vào MỖI đoạn thẳng; total: tổng số đoạn đường (≈ độ dài một vòng). Kiểu 'random' = đường ngẫu nhiên như cũ. */
+  const LAYOUTS = {
+    oval: { turns: [180, 180], ratio: [1, 1], total: 1450 },
+    rect: { turns: [90, 90, 90, 90], ratio: [1.8, 1, 1.8, 1], total: 1520 },
+    tri: { turns: [120, 120, 120], ratio: [1, 1, 1], total: 1480 },
+    chic: { turns: [180, 180], ratio: [1, 1], total: 1850, chic: 2 },
+  };
+  const LAYOUT_NAMES = { random: 'Ngẫu nhiên', oval: 'Bầu dục', rect: 'Hình chữ nhật', tri: 'Hình tam giác', chic: 'Bầu dục có khúc uốn chữ S' };
+
+  function buildTrack(seed, laps, terrain, layout) {
     const isHill = terrain === 'hill', R = rng(seed), segs = [];
     let lastY = 0;
     const addSeg = (curve, y) => {
@@ -72,6 +82,31 @@
       () => { const s = R() < .5 ? -1 : 1; curve(22, 2.4 * s, 0); curve(22, -2.4 * s, 0); },
     ];
     let guard = 0;
+    const LAY = LAYOUTS[layout];
+    if (LAY) {
+      /* ---- KIỂU ĐƯỜNG ĐUA CỐ ĐỊNH (bầu dục / chữ nhật / tam giác / có khúc uốn): các khúc cua cộng lại đúng 360° nên bản đồ khép kín đẹp ---- */
+      const TW = 0.0035;
+      const head1 = n => { let h = 0; const hold = n * 1.2 | 0; for (let k = 0; k < n; k++) h += easeIn(0, 1, k / n) + easeInOut(1, 0, k / n); return (h + hold) * TW; };
+      const cMax = isHill ? 4.4 : 3.6;
+      const turnSegs = n => n + (n * 1.2 | 0) + n;
+      const turn = deg => { const rad = deg * Math.PI / 180; let n = 20; while (rad / head1(n) > cMax) n++; curve(n, rad / head1(n), 0); return turnSegs(n); };
+      const nTurnSegs = deg => { const rad = deg * Math.PI / 180; let n = 20; while (rad / head1(n) > cMax) n++; return turnSegs(n); };
+      const CH = 14, CHSEG = 2 * turnSegs(CH);                       /* một khúc uốn chữ S = 88 đoạn */
+      const chicane = () => { curve(CH, 2.6, 0); curve(CH, -2.6, 0); };
+      const fill = u => {                                          /* u × 3 đoạn đường thẳng (có thể kèm dốc nhẹ) */
+        if (u <= 0) return;
+        if (u >= 12 && (isHill || R() < .5)) { const a = u >> 1, d = isHill ? 30 + R() * 14 : 5 + R() * 5; hill(a, d); hill(u - a, -d); } else straight(u);
+      };
+      const sect = (u, kc) => { const parts = kc + 1, base = Math.floor(u / parts), rm = u - base * parts; for (let q = 0; q < parts; q++) { fill(base + (q < rm ? 1 : 0)); if (q < kc) chicane(); } };
+      const turns = LAY.turns, k = turns.length, tSum = turns.reduce((a, d) => a + nTurnSegs(d), 0), kc = LAY.chic || 0;
+      const rem = LAY.total - tSum, wsum = LAY.ratio.reduce((a, b) => a + b, 0);
+      const FIXED = 48 + hl.fix;                                   /* đoạn thẳng cố định quanh vạch xuất phát (đầu 54 + cuối 90 + đoạn nối độ cao 3×fix) tính theo đơn vị 3 đoạn: 88 (đồng bằng) / 108 (đồi núi) */
+      const uOf = w => Math.max(w === LAY.ratio[0] ? FIXED + 4 : 12, Math.round((rem * w / wsum - kc * CHSEG) / 3));   /* đoạn thẳng có vạch xuất phát (và đoạn đối diện, cùng độ dài) không được ngắn hơn phần cố định */
+      const U = LAY.ratio.map(uOf), wrapFree = U[0] - FIXED, kF = kc >> 1, kB = kc - kF, mf = wrapFree >> 1, mb = wrapFree - mf;
+      sect(mf, kF);
+      for (let i = 0; i < k; i++) { turn(turns[i]); if (i < k - 1) sect(U[i + 1], kc); }
+      sect(mb, kB);
+    } else
     while (segs.length < 1380 && guard++ < 200) { pats[R() * pats.length | 0](); if (lastY > hl.hi || lastY < hl.lo) road(hl.fix, hl.fix, hl.fix, 0, -lastY / SEG); }
     road(hl.fix, hl.fix, hl.fix, 0, -lastY / SEG);   /* đưa độ cao về 0 để nối vòng */
     straight(30);
@@ -147,9 +182,9 @@
     const ex = pts[N - 1][0], ey = pts[N - 1][1];
     for (let i = 0; i < N; i++) { pts[i][0] -= ex * i / (N - 1); pts[i][1] -= ey * i / (N - 1); }
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; pts.forEach(p => { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
-    const sc = 1 / Math.max(x1 - x0, y1 - y0, 1);
-    const map = pts.filter((_, i) => i % 6 === 0).map(p => [(p[0] - x0) * sc, (p[1] - y0) * sc]);
-    const mapAt = i => { const p = pts[clamp(Math.floor(i), 0, N - 1)]; return [(p[0] - x0) * sc, (p[1] - y0) * sc]; };
+    const sc = 1 / Math.max(x1 - x0, y1 - y0, 1), ox = (1 - (x1 - x0) * sc) / 2, oy = (1 - (y1 - y0) * sc) / 2;   /* căn giữa hình đường đua trong ô vuông */
+    const map = pts.filter((_, i) => i % 6 === 0).map(p => [(p[0] - x0) * sc + ox, (p[1] - y0) * sc + oy]);
+    const mapAt = i => { const p = pts[clamp(Math.floor(i), 0, N - 1)]; return [(p[0] - x0) * sc + ox, (p[1] - y0) * sc + oy]; };
     return { segs, N, len: N * SEG, laps: laps || 3, objs, map, mapAt, seed, terrain: isHill ? 'hill' : 'plain' };
   }
 
@@ -365,7 +400,7 @@
   function create(canvas, opt) {
     opt = opt || {};
     const c = canvas.getContext('2d');
-    const T = buildTrack(opt.seed || 12345, opt.laps || 3, opt.terrain);
+    const T = buildTrack(opt.seed || 12345, opt.laps || 3, opt.terrain, opt.layout);
     const segs = T.segs, N = T.N, LEN = T.len;
     const COLORS = PALS[T.terrain], GRAV = T.terrain === 'hill' ? .25 : .06, RAIL = 1.08;   /* GRAV: lên dốc chậm, xuống dốc nhanh; RAIL: vị trí lan can */
     const S = {
@@ -445,27 +480,29 @@
       const maxV = MAXV * (S.nitro > 0 ? 1.32 : 1);
       if (S.nitro > 0) S.nitro = Math.max(0, S.nitro - dt);
       if (S.mode === 'run') {
+        S.railHold = Math.max(0, (S.railHold || 0) - dt); S.railG = Math.max(0, (S.railG || 0) - dt);   /* railHold: nhớ vừa chạm lan can (chống chập chờn chạm/không chạm); railG: thời gian ân hạn sau khi được tự gỡ ra */
         const dx = dt * 2.1 * Math.min(1, .25 + sp);
         if (H.l) S.x -= dx; else if (H.r) S.x += dx;
         S.lean += ((H.r - H.l) - S.lean) * Math.min(1, dt * 8);
         /* lực ly tâm bị chặn trần (≤ 60% lực bẻ lái) và tắt khi đang bẻ lái ra khỏi lan can → luôn thoát được khi bị kẹt */
         const awayRail = S.rail && ((S.x < 0 && H.r) || (S.x > 0 && H.l));
-        if (!awayRail) S.x -= dx * clamp(sp * seg.curve * CENT, -.6, .6);
+        if (!awayRail && S.railG <= 0) S.x -= dx * clamp(sp * seg.curve * CENT, -.6, .6);
         if (H.u) S.speed += ACC * (S.nitro > 0 ? 2.4 : 1) * dt; else if (H.d) S.speed += BRK * dt; else S.speed += DEC * dt;
         S.speed -= clamp((seg.y2 - seg.y1) / SEG, -.6, .6) * MAXV * GRAV * dt;   /* lên dốc chậm lại, xuống dốc nhanh hơn */
         S.braking = !!H.d && S.speed > 100;
         if ((S.x < -1.02 || S.x > 1.02) && S.speed > OFFLIM) S.speed += OFFDEC * dt;
         /* va lan can: bị giữ lại trên đường, mất tốc độ, bắn tia lửa */
         if (Math.abs(S.x) > RAIL) {
-          const sd = S.x < 0 ? -1 : 1, sp1 = S.speed / MAXV;
+          const sd = S.x < 0 ? -1 : 1, sp1 = S.speed / MAXV, fresh = !(S.railHold > 0);   /* fresh = vừa đập vào lan can (không tính khi chỉ chập chờn sát lan can) */
           S.x = sd * RAIL;
-          S.speed *= Math.max(0, 1 - 1.5 * dt - (S.rail ? 0 : .12 * sp1));
-          if (!S.rail && sp1 > .25) { S.shake = Math.max(S.shake, .25 + .35 * sp1); S.wob = Math.max(S.wob, .5); }
-          S.rail = 1; S.railT -= dt;
+          if (S.railG <= 0) S.speed *= Math.max(0, 1 - .8 * dt - (fresh ? .12 * sp1 : 0));   /* ma sát khi cọ lan can nhẹ hơn trước (0,8/s thay vì 1,5/s) */
+          if (fresh && sp1 > .25) { S.shake = Math.max(S.shake, .25 + .35 * sp1); S.wob = Math.max(S.wob, .5); }
+          if (H.u && S.speed < MAXV * .22) S.speed = Math.min(MAXV * .22, S.speed + ACC * 2 * dt);   /* đang ga thì không bị ma sát kéo xe về 0 */
+          S.rail = 1; S.railHold = .3; S.railT -= dt;
           S.railS = (S.railS || 0) + dt;
-          if (S.railS > 1.5) { S.x = sd * (RAIL - .25); S.railS = 0; S.rail = 0; }   /* chống kẹt: kẹt sát lan can quá 1,5 giây thì tự nhích ra khỏi lan can */
+          if (S.railS > .6) { S.x = sd * (RAIL - .3); S.railS = 0; S.rail = 0; S.railHold = 0; S.railG = .7; }   /* chống kẹt: cọ lan can quá 0,6 giây thì tự nhích ra, 0,7 giây tới không bị lực ly tâm/ma sát đẩy lại */
           if (sp1 > .1) { if (Math.random() < dt * 40) sparks(.5 + sd * .15, .9, 1 + (sp1 * 2 | 0), -sd, .1); if (S.railT <= 0) { S.railT = .22; emit('scrape', { p: sp1 }); } }
-        } else { S.rail = 0; S.railS = 0; }
+        } else if (S.railHold <= 0) { S.rail = 0; S.railS = 0; }
         S.x = clamp(S.x, -2.2, 2.2);
         S.speed = clamp(S.speed, 0, maxV);
       } else if (S.mode === 'hit' || S.mode === 'freeze') {
@@ -677,5 +714,5 @@
     };
   }
 
-  G.DXE = { create, buildTrack, drawCar, shade, rng, MAXV, SEG, LEN_PER: null };
+  G.DXE = { create, buildTrack, LAYOUT_NAMES, drawCar, shade, rng, MAXV, SEG, LEN_PER: null };
 })(window);

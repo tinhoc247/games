@@ -1,7 +1,10 @@
 /* Phiên bản hệ thống. Mỗi lần điều chỉnh / vá lỗi: tăng số ở HUB_VERSION và thêm 1 dòng lên ĐẦU HUB_CHANGELOG.
    Quy ước: sửa lỗi nhỏ → v1.1, v1.2…; thay đổi lớn → v2.0. */
-window.HUB_VERSION = '1.39';
+window.HUB_VERSION = '1.42';
 window.HUB_CHANGELOG = [
+  ['1.42', '16/12/2026', 'Đua xe 3D: thêm lựa chọn HÌNH DẠNG ĐƯỜNG ĐUA khi tạo mã (Ngẫu nhiên như cũ / Bầu dục / Hình chữ nhật / Hình tam giác / Bầu dục có khúc uốn chữ S), kết hợp được với Đồng bằng hoặc Đồi núi. Bản đồ góc dưới bên phải vẽ rõ hơn: hình đường đua căn giữa, có viền, vạch xuất phát và mũi tên hướng chạy. Mã cũ không đổi. Không cần đổi Rules.'],
+  ['1.41', '16/12/2026', 'Đua xe 3D: vá tiếp lỗi kẹt khi chạy sát lề. Cọ lan can không còn bị phạt tốc độ lặp lại mỗi lần chạm chập chờn; ma sát lan can nhẹ hơn (0,8/s thay vì 1,5/s) và đang ga thì tốc độ không tụt về 0 (kể cả khi lên dốc); cọ lan can quá 0,6 giây thì xe tự nhích ra và 0,7 giây tới không bị lực ly tâm đẩy lại. Không cần đổi Rules.'],
+  ['1.40', '16/12/2026', 'Café Vui Vẻ: Cúp điện và Học lỏm cho chọn quán đối thủ (bảng chọn hiện số tiền sẽ nhận); Học lỏm lấy 15% doanh thu quán bị chọn, tối thiểu 1,5 lần giá chiêu nên không còn lỗ vốn. Sửa lỗi trả lời đúng xong lại bị bật câu hỏi mới (đóng khung nhanh hơn, chặn mở lại ngay, giữ phím cách không lặp); làm sai cùng một câu 3 lần thì hiện đáp án và bỏ qua câu đó. Không cần đổi Rules.'],
   ['1.39', '15/12/2026', 'Café Vui Vẻ: trả lời sai thì giữ nguyên khung câu hỏi (đáp án đúng vẫn được tô sẵn trong câu), không tự chuyển tiếp, hiện nút Làm lại; bỏ dòng đáp án thừa trên thông báo. Không cần đổi Rules.'],
   ['1.38', '15/12/2026', 'Café Vui Vẻ: sửa bảng kết quả cuối game bị cắt mất phần trên (không cuộn lên được khi nhiều quán). Xếp hạng mới: cấp quán cao nhất → số câu đúng → số tiền; bảng hiển thị thêm cấp quán và số câu đúng; trang giáo viên thêm cột Cấp. Rules: nên dán lại firebase-rules-full.json (thêm trường lv, không dán vẫn chạy).'],
   ['1.37', '14/12/2026', 'Đua xe 3D: vá lỗi xe kẹt sát lan can ở khúc cua gắt, bấm trái/phải không thoát ra được (giảm lực ly tâm, bẻ lái ra khỏi lan can luôn có tác dụng, tự nhích ra nếu kẹt quá 1,5 giây). Không cần đổi Rules.'],

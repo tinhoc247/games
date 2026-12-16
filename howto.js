@@ -65,7 +65,7 @@
         ['📦', '<b>Nhập hàng</b>: món nào hết thì không bán được. <b>Trả lời đúng câu hỏi</b> để nhập thêm phần cho mỗi món (quán càng lên cấp, mỗi câu đúng nhập càng nhiều). Trả lời sai thì chưa nhập được hàng, em đọc kỹ rồi thử lại.'],
         ['🏪', '<b>Cửa hàng</b> (dùng tiền kiếm được): mở món mới giá cao hơn (🥖 Bánh mì → 🥐 Bánh sừng bò → 🍩 Bánh vòng → 🧁 Cupcake → 🍰 Bánh kem → 🍜 Phở bò), <b>nâng giá bán</b> từng món, và <b>nâng cấp quán</b> (nhiều chỗ ngồi hơn, nhập được nhiều phần hơn, khách đến nhanh hơn, tiền boa cao hơn).'],
         ['⚡', '<b>Chiêu hỗ trợ</b> (mua trong Cửa hàng): 📦 Kho đầy ắp = +5 phần cho mọi món đang bán · 🔔 Giờ cao điểm = 25 giây khách đến nhanh gấp đôi · 💎 Khách sộp = 20 giây mọi đơn trả gấp đôi.'],
-        ['🔌', '<b>Chiêu đấu với bạn</b> (cần có quán đối thủ): 🔌 Cúp điện = quán đang dẫn đầu ngừng bán 20 giây · 🕵️ Học lỏm công thức = lấy 8% doanh thu của quán dẫn đầu. Coi chừng, quán em cũng có thể bị bạn phá (cúp điện, học lỏm, làm đổ kho mất 30% hàng, dụ khách đi). Bị phá thì bình tĩnh nhập hàng lại nhé!'],
+        ['🔌', '<b>Chiêu đấu với bạn</b> (cần có quán đối thủ): 🔌 Cúp điện = chọn một quán, quán đó ngừng bán 20 giây · 🕵️ Học lỏm công thức = chọn một quán, lấy 15% doanh thu của quán đó (luôn thu về ít nhất 1,5 lần giá chiêu nếu quán đó đủ tiền). Coi chừng, quán em cũng có thể bị bạn phá (cúp điện, học lỏm, làm đổ kho mất 30% hàng, dụ khách đi). Bị phá thì bình tĩnh nhập hàng lại nhé!'],
         ['🏆', '<b>Bảng xếp hạng</b> doanh thu của cả lớp luôn cập nhật. Mẹo: luôn giữ đủ hàng, mở món đắt sớm và nâng cấp quán trước khi dùng chiêu.']
       ]
     },
