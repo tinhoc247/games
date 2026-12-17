@@ -44,6 +44,15 @@
         ['⏰', 'Trận kết thúc khi hết giờ hoặc admin kết thúc. Bấm <b>📜 Xem luật chơi</b> ở dưới để đọc đầy đủ.']
       ]
     },
+    'classic': {
+      icon: '📝', name: 'Trắc nghiệm Classic',
+      goal: 'Đạt <b>nhiều điểm nhất</b> để đứng đầu bảng xếp hạng.',
+      steps: [
+        ['❓', 'Đọc kỹ câu hỏi, chọn hoặc điền <b>đủ đáp án</b>.'],
+        ['📨', 'Bấm <b>Gửi đáp án</b> trước khi hết giờ (nếu câu có tính giờ). Đã gửi thì không sửa được.'],
+        ['✅', 'Đúng thì được cộng điểm. Sau mỗi câu, em xem đáp án và thứ hạng.']
+      ]
+    },
     'dua-xe': {
       icon: '🏎️', name: 'Đua xe 3D',
       goal: 'Lái xe qua đủ các vòng, <b>ghi nhiều điểm nhất</b> cho mình và cho đội. Cả lớp đua cùng lúc trong khoảng 10 phút.',
@@ -95,7 +104,7 @@
 
   var CSS =
     '.ht-code{display:block;width:100%;max-width:420px;margin:10px auto;padding:10px 14px 8px;border-radius:18px;' +
-      'background:linear-gradient(135deg,#6C4DF6,#B04CF0);color:#fff;text-align:center;cursor:pointer;user-select:all;' +
+      'background:linear-gradient(135deg,#6C4DF6,#B04CF0);color:#fff;text-align:center;user-select:none;-webkit-user-select:none;pointer-events:none;' +
       'font-family:inherit;box-shadow:0 6px 0 #4B32C9,0 12px 22px -8px rgba(108,77,246,.55);-webkit-tap-highlight-color:transparent}' +
     '.ht-code:active{transform:translateY(3px);box-shadow:0 3px 0 #4B32C9}' +
     '.ht-code small{display:block;font-weight:700;font-size:12px;line-height:1.2;letter-spacing:.14em;opacity:.9}' +
@@ -124,8 +133,7 @@
   function codeHtml(code) {
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (!code) return '';
-    return '<div role="button" tabindex="0" class="ht-code" data-code="' + esc(code) + '" aria-label="Mã game ' + esc(code) + ', bấm để chép">' +
-      '<small>🎟️ MÃ GAME</small><b>' + esc(code) + '</b><span>📋 Bấm để chép mã</span></div>';
+    return '<div class="ht-code"><small>MÃ GAME</small><b>' + esc(code) + '</b></div>';
   }
   function guideHtml(id) {
     var g = GUIDES[id]; if (!g) return '';
@@ -145,6 +153,11 @@
 
   /* Nhớ trạng thái thu/mở: phòng chờ bị vẽ lại khi có người vào/ra, nên áp lại cho khung mới xuất hiện. */
   function apply(root) {
+    if (root && root.querySelectorAll) {
+      var cs = [].slice.call(root.querySelectorAll('.ht-code'));
+      if (root.matches && root.matches('.ht-code')) cs.push(root);
+      cs.forEach(function (c) { var p = c.parentNode; if (p && p.firstElementChild !== c) p.insertBefore(c, p.firstElementChild); });
+    }
     var els = (root && root.querySelectorAll) ? root.querySelectorAll('details.ht-guide') : [];
     for (var i = 0; i < els.length; i++) { if (els[i].open !== STATE.open) els[i].open = STATE.open; }
   }
@@ -157,7 +170,7 @@
     new MutationObserver(function (ms) {
       for (var i = 0; i < ms.length; i++) {
         var a = ms[i].addedNodes;
-        for (var j = 0; j < a.length; j++) { if (a[j].nodeType === 1) { if (a[j].matches && a[j].matches('details.ht-guide')) { if (a[j].open !== STATE.open) a[j].open = STATE.open; } else apply(a[j]); } }
+        for (var j = 0; j < a.length; j++) { if (a[j].nodeType === 1) { if (a[j].matches && a[j].matches('.ht-code')) apply(a[j]); else if (a[j].matches && a[j].matches('details.ht-guide')) { if (a[j].open !== STATE.open) a[j].open = STATE.open; } else apply(a[j]); } }
       }
     }).observe(document.body, { childList: true, subtree: true });
   }

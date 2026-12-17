@@ -1,0 +1,63 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trắc nghiệm Classic</title><script src="../../lock.js"></script><link rel="stylesheet" href="../../fonts/vn-font.css"><link rel="stylesheet" href="classic.css"></head><body><main><header><span>📝 Trắc nghiệm Classic</span><span id="top"></span></header><div id="app">Đang tải…</div></main><script src="../../hub.js"></script><script src="avatars.js"></script><script src="classic.js"></script><script src="fx.js"></script>
+<script>
+const app=$("#app");Fx.boot('admin',true);
+const at=(node,sub,m,b)=>Hub.fb(NS+node+'/'+CODE+(sub?'/'+sub:''),m,b);
+let ROSTER='',S,Q,H={},P={},skip=0,timer,DUR=30,busy=false,FXK='';
+const durSel=()=>`<p><label>Thời gian câu kế tiếp <select id="dur">${[10,15,20,30,45,60,0].map(v=>`<option value="${v}"${v==DUR?' selected':''}>${v?v+' giây':'Không giới hạn, thầy cô chốt câu'}</option>`).join('')}</select></label></p>`;
+const peopleK=ids=>`<p><b>${ids.length} bạn đã vào phòng</b> · bấm ✕ để mời ra khỏi phòng</p><div class="people">${ids.map(id=>`<span>${face(P[id].av||'')}${esc(P[id].name)}<button type="button" class="kick" data-k="${esc(id)}" title="Mời ra khỏi phòng" aria-label="Mời ${esc(P[id].name)} ra khỏi phòng">✕</button></span>`).join('')}</div>`;
+function board(){const b={};for(const id in P)b[id]={n:P[id].name,a:P[id].av||'',s:0,r:0};for(const k in H)for(const id in H[k].pts||{})if(b[id]){b[id].s+=H[k].pts[id];b[id].r++}const q=Object.keys(H).length;for(const id in b)b[id].q=q;return b}
+const wrongs=()=>Object.values(H).map(h=>({i:h.i,q:Q[h.i].question,pc:h.t?Math.round(h.n*100/h.t):0,ans:h.ans,ex:h.ex||''})).sort((a,b)=>b.pc-a.pc||a.i-b.i);
+const item=i=>prep(Q[i],CODE+i);
+async function showSelf(){clearInterval(timer);clearInterval(CLOCK);const N=Q.length;$('#top').textContent='Mã '+CODE+' · Tự luyện';
+  if(S.status=='ended'||(S.end&&Date.now()>S.end+864e5*30)){app.innerHTML=`<section><h2>Xếp hạng chung cuộc</h2>${tableSelf(await selfBoard(at,P),'',N)}</section>`;return}
+  const f=t=>new Date(t).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'}),over=S.end&&Date.now()>S.end;
+  app.innerHTML=`<section><h2>Bài tập về nhà</h2><p>Mở từ <b>${f(S.start)}</b> đến <b>${f(S.end)}</b>${over?' (đã đóng)':''}. Học sinh vào trang chủ và nhập mã, mỗi bạn tự làm ${N} câu theo tốc độ riêng (${DUR?DUR+' giây mỗi câu':'không giới hạn thời gian'}); bạn nào vào cùng sẽ chơi chung và xem được bảng xếp hạng.</p><p class="code">${CODE}</p>${over?'':'<button id="go">Đóng bài tập sớm</button>'}</section><section><h2>Bảng xếp hạng trực tiếp</h2><div id="bd">Đang tải…</div></section>`;
+  if($('#go'))$('#go').onclick=()=>{if(confirm('Đóng bài tập ngay? Học sinh sẽ không làm tiếp được nữa.'))act(async()=>{await at('sessions','status','PUT','ended');S.status='ended';show()})};
+  poll(async()=>{P=await at('players')||{};const b=await selfBoard(at,P);put($('#bd'),tableSelf(b,'',N))})}
+async function show(){if(S.mode=='self')return showSelf();clearInterval(timer);clearInterval(CLOCK);const st=S.st;if(st)DUR=st.dur??DUR;$('#top').textContent='Mã '+CODE+(st?` · Câu ${st.i+1}/${Q.length}`:'');
+  if(S.status!='ended'){$('#top').insertAdjacentHTML('beforeend',' <button id="stop" type="button" class="alt" style="margin:0 0 0 10px;padding:6px 14px;font-size:15px">⏹ Kết thúc game</button>');$('#stop').onclick=stopGame}
+  if(S.status=='ended'){app.innerHTML=`<section><h2>Xếp hạng chung cuộc</h2>${table(board())}</section><section>${summary(wrongs())}</section>`;if(FXK!='end'){FXK='end';Fx.win();Fx.confetti(140)}return}
+  if(!st){app.innerHTML=`<section><p>Học sinh vào trang chủ và nhập mã</p><p class="code">${CODE}</p>${skip?`<p>Bỏ qua ${skip} câu thuộc dạng chưa hỗ trợ.</p>`:''}<div id="who"></div><p>Thời gian mỗi câu: <b>${DUR?DUR+' giây':'không giới hạn, thầy cô chốt câu'}</b> (đặt ở bước Cài đặt khi tạo mã; có thể đổi giữa các câu).</p><button id="go">Bắt đầu (${Q.length} câu)</button></section>`;$('#go').onclick=()=>ask(0);
+    const f=async()=>{P=await at('players')||{};const ids=Object.keys(P).filter(id=>P[id].name),n=ids.map(id=>({n:P[id].name,a:P[id].av||''})),j=JSON.stringify(n);if(j!==ROSTER){await at('sessions','roster','PUT',n);ROSTER=j}put($('#who'),peopleK(ids))};
+    /* mời học sinh ra khỏi phòng chờ: ghi dấu vào sessions/<mã>/kick/<id> (chặn vào lại) rồi xoá players/<mã>/<id>; không cần đổi Rules */
+    $('#who').onclick=async e=>{const b=e.target.closest('.kick');if(!b)return;const id=b.dataset.k,nm=P[id]?.name||'bạn này';if(!confirm('Mời '+nm+' ra khỏi phòng?'))return;b.disabled=true;
+      try{await at('sessions','kick/'+id,'PUT',1);await at('players',id,'DELETE');delete P[id];await f()}catch(er){alert('Không mời ra được: '+er.message);b.disabled=false}};
+    return poll(f)}
+  const {q,key,ex}=item(st.i),open=st.ph=='q';
+  app.innerHTML=`<section id="qb"></section>${open?`<section><h2 id="time"></h2>${st.end?`<button id="pz" class="alt">${st.pz!=null?'▶ Tiếp tục':'⏸ Tạm dừng'}</button>`:''}<button id="go">Kết thúc câu và xem đáp án</button></section><section id="who" class="prog"></section>`:`<section>${solution({ans:ansText(q,key),ex})}<p>${H[st.k].t-H[st.k].n}/${H[st.k].t} bạn trả lời đúng.</p>${st.i+1<Q.length?durSel():''}<button id="go">${st.i+1<Q.length?'Câu tiếp theo':'Tổng kết'}</button> <button id="rk" type="button" class="alt">🏆 Xếp hạng</button></section><section id="rkw" hidden><h2>Xếp hạng</h2>${table(board(),'',0,H[st.k]?.tm)}</section>`}`;
+  const fk=st.k+st.ph,fresh=fk!==FXK;FXK=fk;draw($('#qb'),q,true);if(!open)Fx.mark($('#qb'),q,key);if(fresh){if(open)Fx.whoosh();else{Fx.good();Fx.confetti(50)}}
+  const ds=$('#dur');if(ds)ds.onchange=()=>DUR=+ds.value;
+  $('#go').onclick=()=>open?reveal():st.i+1<Q.length?ask(st.i+1):finish();
+  if($('#rk'))$('#rk').onclick=()=>{const w=$('#rkw');w.hidden=!w.hidden;$('#rk').textContent=w.hidden?'🏆 Xếp hạng':'🙈 Ẩn xếp hạng';if(!w.hidden)w.scrollIntoView({behavior:'smooth',block:'nearest'})};
+  if(open&&st.end&&st.pz==null)countdown(st.end,()=>setTimeout(()=>{if(S.st.k==st.k&&S.st.pz==null)reveal()},1500),st.dur);
+  if(open&&st.pz!=null){const e=$('#time');e.className='paused';e.textContent='⏸ Tạm dừng – còn '+Math.ceil(st.pz/1000)+' giây'}
+  if($('#pz'))$('#pz').onclick=()=>st.pz!=null?resume():pause();   /* 1,5 giây bù độ trễ mạng */
+  if(open)poll(async()=>{const a=await at('ans',st.k)||{};P=await at('players')||{};const ids=Object.keys(P).filter(id=>P[id].name),dn=ids.filter(id=>a[id]).sort((x,y)=>(a[x].ts||0)-(a[y].ts||0)),wt=ids.filter(id=>!a[id]),t0=st.end?st.end-(st.dur||0)*1000:st.t0,sc=id=>{const ts=a[id]?.ts;return ts&&t0?` <i>${secTxt(Math.min(st.dur||1e9,Math.max(0,(ts-t0)/1000)))}</i>`:''},ch=(l,tm)=>l.map(id=>`<span>${face(P[id].av||'')}${esc(P[id].name)}${tm?sc(id):''}</span>`).join('')||'<i>Không có ai</i>';
+    put($('#who'),`<div class="col ok"><b>✅ Đã chọn đáp án (${dn.length}/${ids.length})</b><div class="pl">${ch(dn,1)}</div></div><div class="col wait"><b>⏳ Chưa chọn (${wt.length})</b><div class="pl">${ch(wt)}</div></div>`)})}
+/* tạm dừng: lưu số ms còn lại vào st.pz và bỏ đồng hồ; tiếp tục: đặt lại giờ kết thúc mới */
+const pause=()=>act(async()=>{const st=S.st;if(st.pz!=null||!st.end)return;await syncClock(NS+'sessions/'+CODE+'/now');const n={...st,pz:Math.max(0,st.end-now())};await at('sessions','st','PUT',n);S.st=n;show()});
+const resume=()=>act(async()=>{const st=S.st;if(st.pz==null)return;await syncClock(NS+'sessions/'+CODE+'/now');const n={...st,end:Math.round(now()+st.pz)};delete n.pz;await at('sessions','st','PUT',n);S.st=n;show()});
+function poll(f){const run=()=>f().catch(console.error);run();timer=setInterval(run,2000)}
+async function act(f){const b=$('#go');if(b)b.disabled=true;try{await f()}catch(e){alert('Lỗi: '+e.message);if(b)b.disabled=false}}
+const ask=i=>act(async()=>{const k='q'+i,{q}=item(i);await at('ans',k,'DELETE');await at('sessions','cur','PUT',q);const st={i,k,ph:'q',dur:DUR};await syncClock(NS+'sessions/'+CODE+'/now');st.t0=Math.round(now());if(DUR)st.end=Math.round(now()+DUR*1000);await at('sessions','st','PUT',st);await at('sessions','status','PUT','running');S.st=st;S.status='running';show()});
+const reveal=()=>{if(busy||S.st.ph!='q')return;busy=true;clearInterval(CLOCK);return act(async()=>{const st={...S.st,ph:'r'};delete st.pz;
+  await at('sessions','st','PUT',{...st,ph:'lock'});            /* khoá nộp bài trước khi đọc */
+  const A=await at('ans',st.k)||{};P=await at('players')||{};const {q,key,ex}=item(st.i),pts={};
+  Object.entries(A).filter(([id,v])=>{let a;try{a=JSON.parse(v.a)}catch(e){return false}return P[id]&&(!st.end||v.ts<=st.end+1500)&&grade(q.type,key,a,q)}).sort((a,b)=>a[1].ts-b[1].ts).forEach(([id],n)=>pts[id]=Math.max(10,100-10*n));
+  const t0=st.end?st.end-(st.dur||0)*1000:st.t0,tm={};if(t0)for(const id in A)if(P[id]&&A[id].ts)tm[id]=Math.round(Math.min(st.dur||1e9,Math.max(0,(A[id].ts-t0)/1000))*10)/10;
+  const t=Object.keys(P).length,h={i:st.i,t,n:t-Object.keys(pts).length,pts,tm,ans:ansText(q,key),ex};
+  await at('sessions','h/'+st.k,'PUT',h);H[st.k]=h;
+  await at('sessions','board','PUT',board());await at('sessions','rev','PUT',{ans:h.ans,ex,pts,tm});await at('sessions','st','PUT',st);S.st=st;show()}).finally(()=>busy=false)};
+const finish=()=>act(async()=>{await at('sessions','sum','PUT',wrongs());await at('sessions','st','PUT',{...S.st,ph:'end'});await at('sessions','status','PUT','ended');S.status='ended';show()});
+/* kết thúc bất kì lúc nào: đang mở câu thì chấm câu đó trước rồi mới tổng kết */
+async function stopGame(){
+  if(!confirm('Kết thúc game ngay? Học sinh sẽ không trả lời tiếp được.'))return;
+  if(busy)return alert('Đang chấm câu, thầy cô bấm lại sau vài giây nhé.');
+  const b=$('#stop');if(b)b.disabled=true;
+  if(S.st&&S.st.ph=='q'){await reveal();if(S.st.ph=='q'){if(b)b.disabled=false;return}}
+  await finish();if(S.status!='ended'&&b)b.disabled=false}
+(async()=>{if(!await Hub.restore()){app.innerHTML='<section><h2>Đăng nhập giáo viên</h2><input id="pw" type="password" placeholder="Mật khẩu"> <button id="go">Đăng nhập</button></section>';$('#go').onclick=()=>act(async()=>{await Hub.login($('#pw').value);location.reload()});return}
+  S=await at('sessions');if(S&&S.dur!=null)DUR=+S.dur;const raw=await at('quiz');if(!S||!raw)throw Error('Không tìm thấy mã '+CODE);
+  const all=JSON.parse(raw),ok=all.filter(x=>TYPES.includes(x.type));skip=all.length-ok.length;Q=await Promise.all(ok.map(images));H=S.h||{};if(S.st?.end)await syncClock(NS+'sessions/'+CODE+'/now');P=await at('players')||{};
+  if(S.st?.ph=='lock')S.st.ph='q';if(!Q.length)throw Error('Bộ này không có câu thuộc dạng được hỗ trợ.');show()})().catch(e=>app.textContent=e.message);
+</script></body></html>

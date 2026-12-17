@@ -174,6 +174,32 @@
       }
     }
     ,{
+      id: 'classic', name: 'Trắc nghiệm Classic', icon: '📝', tone: '#4338CA',
+      tags: [['🖥️', 'Thầy cô trình chiếu'], ['🏠', 'Bài tập về nhà'], ['⚡', 'Đúng và nhanh được nhiều điểm'], ['🏆', 'Bảng xếp hạng chung']],
+      blurb: 'Hai hình thức: (1) Thầy cô trình chiếu từng câu, cả lớp trả lời rồi cùng xem đáp án, giải thích và xếp hạng; (2) Bài tập về nhà: mở và đóng theo giờ, mỗi bạn tự làm theo tốc độ riêng, bạn nào vào cùng sẽ chơi chung và xem được bảng xếp hạng.',
+      dir: 'games/classic/', ns: 'classic/', match: k => !!k.game,
+      options: [
+        { key: 'mode', label: 'Hình thức chơi', type: 'select', def: 'live', choices: [['live', 'Thầy cô trình chiếu'], ['self', 'Bài tập về nhà (tự luyện)']] },
+        { key: 'from', label: 'Mở từ', type: 'datetime', def: () => dt(Date.now()), showIf: o => o.mode === 'self' },
+        { key: 'to', label: 'Đóng lúc', type: 'datetime', def: () => dt(Date.now() + 7 * 864e5), showIf: o => o.mode === 'self' },
+        { key: 'dur', label: 'Thời gian suy nghĩ mỗi câu', type: 'select', def: 30, choices: [[10, '10 giây'], [15, '15 giây'], [20, '20 giây'], [30, '30 giây'], [45, '45 giây'], [60, '60 giây'], [0, 'Không giới hạn']] }
+      ],
+      async create(c) {
+        const self = c.o.mode === 'self', dur = Math.max(0, +c.o.dur || 0);
+        let st = 0, en = 0;
+        if (self) {
+          st = new Date(c.o.from).getTime(); en = new Date(c.o.to).getTime();
+          if (!(st > 0 && en > st && en > c.now)) throw Error('Kiểm tra lại thời điểm mở và đóng bài tập.');
+        }
+        /* Xáo ngẫu nhiên thứ tự câu hỏi khi tạo mã; thứ tự đã xáo được lưu vào phiên nên admin/học sinh tải lại vẫn đúng thứ tự */
+        let qs = c.qs; try { const a = JSON.parse(qs); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } qs = JSON.stringify(a); } catch (_) { qs = c.qs; }
+        await fb('classic/quiz/' + c.code, 'PUT', qs);
+        /* Bài tập về nhà: học sinh tự chấm nên câu hỏi (kèm đáp án) để trong phiên, học sinh đọc được */
+        await fb('classic/sessions/' + c.code, 'PUT', Object.assign({ code: c.code, title: c.title, status: self ? 'running' : 'waiting', nq: c.nq, admin: c.me, created: c.now, lib: c.bank.id, game: 'classic', mode: self ? 'self' : 'live', dur }, self ? { pq: qs, start: st, end: en } : {}));
+        return { control: 'admin.html?' + (self ? 'rep=' : 'ctl=') + c.code };
+      }
+    }
+    ,{
       id: 'chay-dua', name: 'Chạy đua', icon: '🏁', tone: '#E8590C',
       tags: [['🌐', 'Online: cả lớp chạy đua'], ['🔥', 'Cứ 3 câu đúng nhận năng lực'], ['⏪', 'Kéo lùi đối thủ'], ['🧊', 'Đóng băng đối thủ']],
       blurb: 'Cả lớp chạy đua online: trả lời đúng để tiến bước, đến mỗi 3 câu đúng (3, 6, 9, 12, …) nhận năng lực kéo lùi hoặc đóng băng đối thủ. Không tính thời gian.',
@@ -371,6 +397,7 @@
       case 'list': case 'classify': case 'classify2': case 'ordering': return arr(x.items);
       case 'matching': return arr(x.left) && arr(x.right) && x.correctMap != null;
       case 'position': return true;
+      case 'blank': return typeof x.template === 'string' && arr(x.answer);
       case 'imagepoint': return arr(x.points);
       default: return false;
     }
@@ -515,8 +542,8 @@
   async function freeCode() {
     for (let i = 0; i < 8; i++) {
       const c = rid(5);
-      const [a, b, d, e, f] = await Promise.all([fb('gold/sessions/' + c, 'GET', undefined, 'shallow=true'), fb('sessions/' + c, 'GET', undefined, 'shallow=true'), fb('race/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null), fb('dx/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null), fb('cafe/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null)]);
-      if (a == null && b == null && d == null && e == null && f == null) return c;
+      const [a, b, d, e, f, k] = await Promise.all([fb('gold/sessions/' + c, 'GET', undefined, 'shallow=true'), fb('sessions/' + c, 'GET', undefined, 'shallow=true'), fb('race/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null), fb('dx/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null), fb('cafe/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null), fb('classic/sessions/' + c, 'GET', undefined, 'shallow=true').catch(() => null)]);
+      if (a == null && b == null && d == null && e == null && f == null && k == null) return c;
     }
     throw Error('Không tìm được mã trống, thử lại.');
   }
@@ -562,7 +589,7 @@
       if (s.mode === 'offline') return now > s.end ? 'ended' : now < s.start ? 'waiting' : 'running';
       return s.status === 'ended' || (s.end && now > s.end + 3e5) ? 'ended' : s.status === 'running' ? 'running' : 'waiting';
     }
-    if ((g.id === 'tank-war' && s.mode === 'solo' || g.id === 'cafe' && s.mode === 'home') && s.start && s.end && s.status !== 'ended') return now > s.end ? 'ended' : now < s.start ? 'waiting' : 'running';
+    if ((g.id === 'tank-war' && s.mode === 'solo' || g.id === 'cafe' && s.mode === 'home' || g.id === 'classic' && s.mode === 'self') && s.start && s.end && s.status !== 'ended') return now > s.end ? 'ended' : now < s.start ? 'waiting' : 'running';
     return s.status === 'ended' || (s.status === 'running' && s.end && now >= s.end) ? 'ended' : s.status === 'running' ? 'running' : 'waiting';
   }
   /* Vùng gốc (Kho báu): mỗi phiên chứa cả bộ câu hỏi (q), tải hết sẽ rất nặng.
@@ -613,7 +640,7 @@
     if (!S.admin) throw Error('Cần đăng nhập admin.');
     const g = GAMES.find(x => x.id === it.game); if (!g) throw Error('Không rõ game.');
     /* xoá sạch mọi nhánh của mã; 'sessions' để CUỐI để nếu lỗi giữa chừng vẫn còn trong danh sách và bấm xoá lại được */
-    const parts = g.id === 'cafe' ? ['players', 'kicked', 'events', 'quiz', 'sessions'] : g.id === 'kho-bau' ? ['results', 'live', 'sessions'] : g.id === 'tank-war' ? ['players', 'quiz', 'events', 'sessions'] : g.id === 'chay-dua' ? ['players', 'logs', 'quiz', 'events', 'sessions'] : g.id === 'dua-xe' ? ['players', 'roster', 'live', 'logs', 'quiz', 'sessions'] : g.id === 'bao-ve' ? ['players', 'logs', 'quiz', 'moves', 'events', 'sessions'] : ['players', 'logs', 'quiz', 'events', 'sessions'];
+    const parts = g.id === 'classic' ? ['players', 'ans', 'self', 'quiz', 'sessions'] : g.id === 'cafe' ? ['players', 'kicked', 'events', 'quiz', 'sessions'] : g.id === 'kho-bau' ? ['results', 'live', 'sessions'] : g.id === 'tank-war' ? ['players', 'quiz', 'events', 'sessions'] : g.id === 'chay-dua' ? ['players', 'logs', 'quiz', 'events', 'sessions'] : g.id === 'dua-xe' ? ['players', 'roster', 'live', 'logs', 'quiz', 'sessions'] : g.id === 'bao-ve' ? ['players', 'logs', 'quiz', 'moves', 'events', 'sessions'] : ['players', 'logs', 'quiz', 'events', 'sessions'];
     for (const p of parts) await fb(g.ns + p + '/' + it.code, 'DELETE');
     forget(it.code);
     /* Hết phiên của Đổi Vàng / Bảo vệ thì dọn luôn gold/ts (mỗi học sinh 1 mục giờ máy chủ, không gắn với mã) */
@@ -660,6 +687,6 @@
   const quick = (code, gid) => { const g = GAMES.find(x => x.id === gid); code = String(code || '').trim().toUpperCase(); return g && /^[A-Z0-9]{3,8}$/.test(code) ? { game: g, code, url: g.dir + 'index.html?code=' + code } : null; };
 
 
-  window.Hub = { GAMES, warm, login, restore, logout, listBanks, legacyCount, migrateLegacy, createSession, recent, forget, codeStatus, resolve, quick, studentLink,
+  window.Hub = { fb, uid: () => S.me, GAMES, warm, login, restore, logout, listBanks, legacyCount, migrateLegacy, createSession, recent, forget, codeStatus, resolve, quick, studentLink,
     readQFile, buildQs, imgPaths, indexImages, findImg, saveBank, renameBank, deleteBank, listSessions, deleteSession, cleanTs };
 })();

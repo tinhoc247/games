@@ -1,0 +1,88 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trắc nghiệm Classic</title><script src="../../lock.js"></script><link rel="stylesheet" href="../../fonts/vn-font.css"><link rel="stylesheet" href="classic.css"><style id="vkb-fix">button.vkb,button.vkb:hover,button.vkb:focus,button.vkb:active{top:0!important;bottom:0!important;margin-top:auto!important;margin-bottom:auto!important;transform:none!important;animation:none!important;transition:none!important}.vkw>input{margin-top:0!important;margin-bottom:0!important}</style></head><body><main><header><span>📝 Trắc nghiệm Classic</span><span id="top"></span></header><div id="app">Đang tải…</div></main><script src="../../hub.js"></script><script src="avatars.js"></script><script src="../../vk.js"></script><script src="../../howto.js"></script><script src="classic.js"></script><script src="fx.js"></script>
+<script>
+const app=$('#app'),at=(n,sub,m,b)=>Hub.fb(NS+n+'/'+CODE+(sub?'/'+sub:''),m,b);let me,name='',av='',seen='',QUI=null,KICK=false;Fx.boot('live',false);
+function kicked(){KICK=true;clearInterval(CLOCK);$('#top').textContent='';app.innerHTML='<section class="lobby"><h2>Em đã được mời ra khỏi phòng</h2><p>Thầy cô đã loại em khỏi phòng chờ. Nếu bị nhầm, em báo thầy cô nhé.</p><button id="bk">Về trang chủ</button></section>';$('#bk').onclick=()=>location.replace('../../index.html')}
+async function tick(){try{
+  const status=await at('sessions','status'),st=await at('sessions','st'),tag=status+(st?st.k+st.ph:'');
+  window.__playing=()=>!!st&&!!status&&status!='ended'&&!KICK;
+  if(tag!==seen){clearInterval(CLOCK);QUI=null;
+    if(!status)app.innerHTML='<section>Mã này không còn hoạt động.</section>';
+    else if(status=='ended'){const b=await at('sessions','board')||{},r=rank(b),i=r.findIndex(p=>p.id==me);app.innerHTML=`<section>${i>=0?`<h2>Em đứng hạng ${i+1}/${r.length} với ${r[i].s} điểm</h2>`:''}${table(b,me)}</section><section>${summary(await at('sessions','sum'))}</section>`;Fx.win();Fx.confetti(140)}
+    else if(!st)app.innerHTML=`<section class="lobby"><div class="big">${face(av)}</div><h2>Chào ${esc(name)}!</h2><p>Chờ thầy cô bắt đầu.</p>${HowTo.block('classic',CODE)}<div id="who"></div></section>`;
+    else if(st.ph=='q'){const q=await at('sessions','cur'),done=await at('ans',st.k+'/'+me);$('#top').textContent='Câu '+(st.i+1);Fx.whoosh();
+      app.innerHTML='<section><h2 id="time"></h2></section><section id="qb"></section><section><button id="go">Gửi đáp án</button> <span id="msg" role="status"></span></section>';const get=draw($('#qb'),q,!!done),go=$('#go'),msg=$('#msg');QUI={sent:!!done};
+      const sent=()=>{if(QUI)QUI.sent=true;$('#qb').dataset.lock='1';go.disabled=true;msg.textContent='Đã gửi. Chờ thầy cô công bố đáp án.';$('#qb').querySelectorAll('input,select').forEach(e=>e.disabled=true);const p=$('#qb .pic');if(p)p.onclick=null};if(done)sent();
+      const OVER='Hết giờ. Chờ thầy cô công bố đáp án.',timeout=()=>{if(go.disabled)return;go.disabled=true;QUI.over=true;$('#qb').dataset.lock='1';$('#qb').querySelectorAll('input,select').forEach(e=>e.disabled=true);const p=$('#qb .pic');if(p)p.onclick=null;msg.textContent=OVER},
+        clock=end=>countdown(end,timeout,st.dur,()=>go.disabled&&msg.textContent!==OVER);
+      QUI={pz:false,over:false,sent:!!done,
+        pause(s2){clearInterval(CLOCK);const e=$('#time');if(e){e.className='paused';e.textContent='⏸ Tạm dừng – còn '+Math.ceil(s2.pz/1000)+' giây'}$('#qb').classList.add('paused');go.disabled=true;if(!QUI.sent&&!QUI.over)msg.textContent='⏸ Thầy cô tạm dừng. Chờ tiếp tục…'},
+        resume(s2){$('#qb').classList.remove('paused');if(!QUI.sent&&!QUI.over){go.disabled=false;msg.textContent=''}if($('#time'))$('#time').innerHTML='';clock(s2.end)}};
+      const origSent=sent;
+      if(st.pz!=null){QUI.pz=true;QUI.pause(st)}else clock(st.end);
+      go.onclick=async()=>{if(QUI&&QUI.pz)return;const a=get();if(a==null)return msg.textContent='Em chọn đủ đáp án rồi gửi nhé.';go.disabled=true;try{await at('ans',st.k+'/'+me,'PUT',{a:JSON.stringify(a),ts:{'.sv':'timestamp'}});sent()}catch(e){go.disabled=false;msg.textContent='Chưa gửi được (mạng lỗi hoặc đã hết lượt).'}}}
+    else if(st.ph=='r'){const v=await at('sessions','rev'),b=await at('sessions','board')||{},p=v.pts?.[me]||0,r=rank(b),i=r.findIndex(x=>x.id==me);
+      let cur=null,a=null,ts=null;try{cur=await at('sessions','cur');const mo=await at('ans',st.k+'/'+me);a=mo?JSON.parse(mo.a):null;ts=mo?.ts}catch(e){}
+      const t0=st.end?st.end-(st.dur||0)*1000:st.t0;v.sec=a!=null&&ts&&t0?Math.min(st.dur||1e9,Math.max(0,(ts-t0)/1000)):null;
+      v.mine=mineText(cur,a);v.okm=!!p;
+      if(p){Fx.good();Fx.flash('ok');Fx.confetti(40)}else{Fx.bad();Fx.flash('no')}
+      const opt=cur&&(cur.type=='single'||cur.type=='multiple');
+      app.innerHTML=`${cur?`<section id="qb2"${opt?'':' class="qonly"'}></section>`:''}<section class="${p?'win':'lose'}"><h2>${p?`✅ Đúng, +${p} điểm`:'❌ Chưa được điểm câu này'}</h2>${p?`<span class="fly">+${p}</span>`:''}${i>=0?`<p>Hạng ${i+1}/${r.length}, tổng ${r[i].s} điểm.</p>`:''}${solution(v)}</section><section><h2>🏆 Xếp hạng</h2>${table(b,me,10,v.tm)}</section>`;
+      if(cur){const bx=$('#qb2');if(opt)draw(bx,cur,true);else bx.innerHTML=`<h2>${esc(cur.question)}</h2>`;bx.dataset.lock='1';if(opt)Fx.mark(bx,cur,cur.options.map((o,i)=>(v.ans||[]).includes(o)?i:-1).filter(i=>i>=0),a)}}
+    else app.innerHTML='<section>Đang chấm bài…</section>';
+    seen=tag}
+  if(st&&st.ph=='q'&&QUI){const want=st.pz!=null;if(want!==QUI.pz){QUI.pz=want;want?QUI.pause(st):QUI.resume(st)}}
+  if(status=='waiting'&&!st&&me&&await at('sessions','kick/'+me))return kicked();
+  if(status=='waiting'&&!st&&$('#who')){const l=Object.values(await at('sessions','roster')||[]).filter(Boolean);if(name&&!l.some(p=>p.n===name&&p.a===av))l.push({n:name,a:av});put($('#who'),people(l))}
+}catch(e){console.error(e)}setTimeout(tick,1500)}
+
+/* ===== Chế độ Tự luyện (offline): mỗi bạn tự làm theo tốc độ riêng, bạn cùng vào được chơi chung và xem xếp hạng ===== */
+async function selfMode(){Fx.boot('self',true);
+  const [status,dur,pq,t0s,t1s]=await Promise.all([at('sessions','status'),at('sessions','dur'),at('sessions','pq'),at('sessions','start'),at('sessions','end')]);
+  if(!status||!pq){app.innerHTML='<section>Mã này không còn hoạt động.</section>';return}
+  const D=+dur||0,Q=await Promise.all(JSON.parse(pq).filter(x=>TYPES.includes(x.type)).map(images)),N=Q.length;
+  let rec={n:name,a:av,s:0,r:0,c:0,t:0},busy=false;const closed=()=>status=='ended'||ended||(t1s&&Date.now()>t1s),early=()=>t0s&&Date.now()<t0s,fd=t=>new Date(t).toLocaleString('vi-VN',{dateStyle:'short',timeStyle:'short'});let ended=status=='ended',over=closed();
+  try{const o=await at('self',me);if(o)rec={...rec,...JSON.parse(o.a),n:name,a:av}}catch(e){}
+  const save=()=>at('self',me,'PUT',{a:JSON.stringify(rec),ts:{'.sv':'timestamp'}});
+  const lb=async()=>{try{const l=await selfBoard(at),i=l.findIndex(p=>p.id==me);return{l,i}}catch(e){return{l:[],i:-1}}};
+  const paintLb=async(id)=>{const {l,i}=await lb();put($('#'+id),(i>=0?`<p>Em đang hạng <b>${i+1}/${l.length}</b> với ${l[i].s} điểm.</p>`:'')+tableSelf(l,me,N))};
+  const watch=()=>{clearInterval(timer);timer=setInterval(async()=>{
+    try{if(await at('sessions','status')=='ended')ended=true}catch(e){}if(!over&&closed()){over=true;clearInterval(CLOCK);final()}else if(early()===false&&$('#wait')){lobby()}
+    if(!over||$('#lb'))paintLb('lb')},5000)};
+  let timer;
+  const shell=h=>app.innerHTML=h+'<details id="lbd"><summary>🏆 Bảng xếp hạng</summary><div id="lb">Đang tải…</div></details>';
+  async function final(){window.__playing=null;clearInterval(CLOCK);$('#top').textContent='Tự luyện';
+    const {l,i}=await lb();
+    app.innerHTML=`<section><h2>${over&&rec.c<N?'Bài tập đã đóng':'🎉 Em đã hoàn thành!'}</h2><p>Em làm ${rec.c}/${N} câu, đúng ${rec.r} câu, ${rec.s} điểm.${i>=0?` Hạng <b>${i+1}/${l.length}</b>.`:''}</p>${over?'':'<p>Bảng xếp hạng tự cập nhật khi các bạn khác làm xong.</p>'}</section><section id="lb"></section>`;
+    $('#lb').innerHTML=tableSelf(l,me,N);if(rec.c>=N){Fx.win();Fx.confetti(140)}watch()}
+  async function lobby(){
+    if(over||rec.c>=N)return final();$('#top').textContent='Tự luyện';
+    shell(`<section class="lobby"><div class="big">${face(av)}</div><h2>Chào ${esc(name)}!</h2><p>Em tự luyện <b>${N}</b> câu, ${D?`mỗi câu <b>${D} giây</b>`:'<b>không giới hạn thời gian</b>'}. Đúng được ${PTS} điểm. Bài tập đóng lúc <b>${fd(t1s)}</b>. Bạn nào vào cùng mã sẽ chơi chung, em xem được bảng xếp hạng bên dưới.</p>${early()?`<p id="wait"><b>Bài tập mở lúc ${fd(t0s)}.</b> Em quay lại sau nhé.</p>`:`<button id="go">${rec.c?`Tiếp tục từ câu ${rec.c+1}`:'Bắt đầu'}</button>`}</section>`);
+    if($('#go'))$('#go').onclick=async()=>{$('#go').disabled=true;try{if(!rec.c)await save()}catch(e){}ask()};
+    $('#lbd').open=true;paintLb('lb');watch()}
+  function ask(){
+    over=closed();if(over||rec.c>=N)return final();
+    window.__playing=()=>true;
+    const i=rec.c,{q,key,ex}=prep(Q[i],CODE+i);$('#top').textContent=`Câu ${i+1}/${N}`;Fx.whoosh();
+    shell(`${D?'<section><h2 id="time"></h2></section>':''}<section id="qb"></section><section><button id="go">Gửi đáp án</button> <span id="msg" role="status"></span></section>`);
+    const get=draw($('#qb'),q,false),t0=Date.now(),lock=()=>{$('#qb').dataset.lock='1';$('#qb').querySelectorAll('input,select').forEach(e=>e.disabled=true);const p=$('#qb .pic');if(p)p.onclick=null};
+    let fin=false;
+    async function submit(timeout){if(fin||busy)return;if(closed()){over=true;return final()}const a=get();if(a==null&&!timeout)return $('#msg').textContent='Em chọn đủ đáp án rồi gửi nhé.';
+      fin=true;busy=true;clearInterval(CLOCK);lock();
+      const ok=a!=null&&grade(q.type,key,a,q);rec.c++;if(ok){rec.r++;rec.s+=PTS}rec.t+=Math.min(Date.now()-t0,(D||600)*1000);const sec=a==null?null:Math.min(Date.now()-t0,(D||600)*1000)/1000;
+      let err='';try{await save()}catch(e){err='Chưa lưu được điểm lên bảng xếp hạng (mạng lỗi).'}busy=false;
+      const last=rec.c>=N;
+      shell(`<section id="qb2"${q.type=='single'||q.type=='multiple'?'':' class="qonly"'}></section><section class="${ok?'win':'lose'}"><h2>${ok?`✅ Đúng, +${PTS} điểm`:a==null?'⏰ Hết giờ':'❌ Chưa đúng'}</h2>${ok?`<span class="fly">+${PTS}</span>`:''}${solution({ans:ansText(q,key),ex,mine:mineText(q,a),okm:ok,sec})}${err?`<p class="hi">${err}</p>`:''}<button id="nx">${last?'Xem kết quả':'Câu tiếp theo'}</button></section>`);
+      if(q.type=='single'||q.type=='multiple')draw($('#qb2'),q,true);else $('#qb2').innerHTML=`<h2>${esc(q.question)}</h2>`;$('#qb2').dataset.lock='1';Fx.mark($('#qb2'),q,key,a);if(ok){Fx.good();Fx.flash('ok');Fx.confetti(40)}else{Fx.bad();Fx.flash('no')}$('#nx').onclick=()=>last?final():ask();$('#lbd').open=true;paintLb('lb')}
+    $('#go').onclick=()=>submit(false);
+    if(D)countdown(Math.round(now()+D*1000),()=>submit(true),D)}
+  lobby()}
+(async()=>{if(!CODE){location.replace('../../index.html');return}
+  await Hub.warm();me=Hub.uid();if(!me)throw Error('Không kết nối được. Tải lại trang nhé.');
+  if(await at('sessions','kick/'+me).catch(()=>null))return kicked();
+  const old=await at('players',me).catch(()=>null);name=old?.name||'';av=old?.av||'';
+  const start=async()=>{await syncClock(NS+'players/'+CODE+'/'+me+'/z').catch(console.error);(await at('sessions','mode'))=='self'?selfMode():tick()};if(name)return start();
+  av=AVS[Math.random()*AVS.length|0];
+  app.innerHTML=`<section class="lobby"><span class="vkw"><input id="nm" maxlength="20" placeholder="Tên của em" aria-label="Tên của em" autocomplete="off"><button type="button" class="vkb" data-vk="nm" data-ok="document.getElementById('go').click()" title="Bàn phím ảo" aria-label="Bàn phím ảo">⌨️</button></span><div id="avs">${AVS.map(k=>`<button type="button" data-a="${k}" title="${AVN[k]||k}"${k==av?' class="on"':''}>${avH(k)}</button>`).join('')}</div><p id="msg" role="status"></p><button id="go">Vào phòng</button></section>`;
+  $('#avs').onclick=e=>{const c=e.target.closest('[data-a]');if(!c)return;av=c.dataset.a;$('#avs .on')?.classList.remove('on');c.classList.add('on')};
+  $('#go').onclick=async()=>{const v=$('#nm').value.trim();if(!v)return $('#msg').textContent='Em nhập tên nhé.';try{await at('players',me,'PUT',{name:v,av});name=v;start()}catch(e){$('#msg').textContent=e.message}}})().catch(e=>app.textContent=e.message);
+</script><script src="../../vk-vi.js"></script><script src="../../lobby.js"></script></body></html>

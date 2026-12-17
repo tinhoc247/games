@@ -1,7 +1,29 @@
 /* Phiên bản hệ thống. Mỗi lần điều chỉnh / vá lỗi: tăng số ở HUB_VERSION và thêm 1 dòng lên ĐẦU HUB_CHANGELOG.
    Quy ước: sửa lỗi nhỏ → v1.1, v1.2…; thay đổi lớn → v2.0. */
-window.HUB_VERSION = '1.43';
+window.HUB_VERSION = '1.66';
 window.HUB_CHANGELOG = [
+  ['1.66', '17/12/2026', 'Trắc nghiệm Classic: cột Câu đúng hiện số câu đúng trên tổng số câu (live: số câu đã chấm; tự luyện: số câu của bộ). Không cần đổi Rules.'],
+  ['1.65', '17/12/2026', 'Trắc nghiệm Classic (giáo viên): nút ⏹ Kết thúc game ở đầu trang, bấm được bất kì lúc nào; câu đang mở vẫn được chấm điểm. Không cần đổi Rules.'],
+  ['1.64', '17/12/2026', 'Mọi game: tự vào toàn màn hình từ phòng chờ; đang chơi mà thu nhỏ, chuyển tab hoặc thoát toàn màn hình thì màn hình mờ và tạm khoá đến khi quay lại. Không cần đổi Rules.'],
+  ['1.63', '17/12/2026', 'Trắc nghiệm Classic: phần Giải thích tách mỗi ý một dòng (theo xuống dòng, dấu chấm phẩy và hết câu), có đường ngăn cách nét đứt. Không cần đổi Rules.'],
+  ['1.62', '17/12/2026', 'Trắc nghiệm Classic: bỏ dòng thời gian trong khối "Em đã chọn"; trang giáo viên ẩn bảng xếp hạng ở màn hình đáp án, bấm nút 🏆 Xếp hạng để xem, bấm lại để ẩn. Không cần đổi Rules.'],
+  ['1.61', '17/12/2026', 'Trắc nghiệm Classic: thời gian trả lời câu vừa xong nay là một cột trong bảng xếp hạng (giáo viên và học sinh); bỏ bảng thời gian riêng cho gọn. Không cần đổi Rules.'],
+  ['1.60', '17/12/2026', 'Trắc nghiệm Classic (học sinh, live): màn hình đáp án hiện lại câu hỏi; câu một/nhiều lựa chọn tô xanh đáp án đúng và đỏ đáp án em chọn sai, giống chế độ tự luyện. Không cần đổi Rules.'],
+  ['1.59', '17/12/2026', 'Trắc nghiệm Classic (giáo viên): hiện thời gian trả lời của từng học sinh — số giây cạnh tên khi các bạn đang chọn đáp án, và bảng "Thời gian trả lời câu này" (nhanh nhất lên đầu) ở màn hình đáp án. Không cần đổi Rules.'],
+  ['1.58', '17/12/2026', 'Trắc nghiệm Classic: màn hình đáp án của học sinh hiện thời gian đã trả lời câu hỏi (số giây, tính theo giờ máy chủ). Không cần đổi Rules.'],
+  ['1.57', '17/12/2026', 'Trắc nghiệm Classic: sau mỗi câu học sinh thấy bảng xếp hạng (10 bạn đầu và dòng của mình); sang câu mới thì bảng tự ẩn. Chế độ tự luyện cũng tự mở bảng xếp hạng sau mỗi câu. Không cần đổi Rules.'],
+  ['1.56', '17/12/2026', 'Trắc nghiệm Classic: màn hình đáp án của học sinh (live và tự luyện) hiện thêm khối "Em đã chọn" (xanh nếu đúng, đỏ nếu sai) cạnh Đáp án đúng và Giải thích để so sánh. Không cần đổi Rules.'],
+  ['1.55', '17/12/2026', 'Trắc nghiệm Classic: giáo viên mời (loại) học sinh ra khỏi phòng chờ bằng nút ✕ cạnh tên; học sinh bị loại không vào lại được bằng mã đó trên cùng thiết bị. Không cần đổi Rules.'],
+  ['1.54', '17/12/2026', 'Trắc nghiệm Classic: xáo ngẫu nhiên thứ tự câu hỏi mỗi khi tạo mã (đáp án vẫn xáo như cũ). Mã đã tạo trước đó giữ nguyên. Không cần đổi Rules.'],
+  ['1.53', '17/12/2026', 'Trắc nghiệm Classic: cân đối lại cỡ chữ (câu hỏi, đáp án, giải thích, nút); màn hình đáp án không còn cắt mất câu hỏi bằng thanh cuộn nhỏ; sửa nhạc nền bị phát chồng/lặp khi bấm chuột, bật tắt âm thanh; âm báo chỉ phát một lần mỗi câu. Không cần đổi Rules.'],
+  ['1.51', '17/12/2026', 'Bàn phím ảo gõ được Telex / VNI ở phòng chờ mọi game; thêm bàn phím cho Quán cà phê.'],
+  ['1.50', '17/12/2026', 'Trắc nghiệm Classic: thêm bàn phím ảo để nhập tên.'],
+  ['1.49', '17/12/2026', 'Trắc nghiệm Classic: phòng chờ chọn nhân vật như các game khác. Không cần đổi Rules.'],
+  ['1.48', '17/12/2026', 'Trắc nghiệm Classic: thêm thanh thời gian và chuông báo ở những giây cuối.'],
+  ['1.47', '17/12/2026', 'Trắc nghiệm Classic: thêm thời gian suy nghĩ 10–60 giây (hoặc không giới hạn), hết giờ tự chốt câu. Không cần đổi Rules.'],
+  ['1.46', '17/12/2026', 'Trắc nghiệm Classic: chấm đúng câu kéo từ cho phép đổi thứ tự, lọc lựa chọn riêng từng ô, giải thích giữ xuống dòng.'],
+  ['1.45', '17/12/2026', 'Trắc nghiệm Classic: thêm sắp xếp thứ tự, điền chỗ trống, kéo từ, kéo thả; hỗ trợ ảnh ở lựa chọn. Không cần đổi Rules.'],
+  ['1.44', '17/12/2026', 'Thêm game Trắc nghiệm Classic. Cần cập nhật Rules (bản v12).'],
   ['1.43', '16/12/2026', 'Vá lỗi câu hỏi KÉO THẢ (loại classify2 "gán tên cho hình") hiện chữ "[object Object]" thay cho hình/nhãn: nay hiển thị đúng hình minh hoạ (và nhãn nếu có), cả ở phần xem đáp án sai, trong Đội Vàng, Kho Báu, Bảo Vệ, Chạy Đua và các trang admin tương ứng. Không cần đổi Rules.'],
   ['1.42', '16/12/2026', 'Đua xe 3D: thêm lựa chọn HÌNH DẠNG ĐƯỜNG ĐUA khi tạo mã (Ngẫu nhiên như cũ / Bầu dục / Hình chữ nhật / Hình tam giác / Bầu dục có khúc uốn chữ S), kết hợp được với Đồng bằng hoặc Đồi núi. Bản đồ góc dưới bên phải vẽ rõ hơn: hình đường đua căn giữa, có viền, vạch xuất phát và mũi tên hướng chạy. Mã cũ không đổi. Không cần đổi Rules.'],
   ['1.41', '16/12/2026', 'Đua xe 3D: vá tiếp lỗi kẹt khi chạy sát lề. Cọ lan can không còn bị phạt tốc độ lặp lại mỗi lần chạm chập chờn; ma sát lan can nhẹ hơn (0,8/s thay vì 1,5/s) và đang ga thì tốc độ không tụt về 0 (kể cả khi lên dốc); cọ lan can quá 0,6 giây thì xe tự nhích ra và 0,7 giây tới không bị lực ly tâm đẩy lại. Không cần đổi Rules.'],

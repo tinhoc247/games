@@ -110,3 +110,24 @@ Gói Spark của Firebase giới hạn **10 GB tải xuống / tháng**. Các ga
 - Dashboard: Báo cáo không tải bộ câu hỏi của từng phiên Kho Báu; danh sách bộ câu hỏi nhớ 2 phút.
 - **Game mới**: thêm `<script src="../../quota.js"></script>` ngay sau `<head>`, đừng poll quá 1 lần/2 giây, và đừng đọc cả nhánh `players/` hay `sessions/` (chứa câu hỏi) nếu chỉ cần vài trường.
 - Đo kiểm: xem `tools/loadtest/README.md`.
+
+## Trắc nghiệm Classic: thời gian và chế độ Tự luyện
+
+- **Thời gian suy nghĩ** và **Hình thức chơi** nay nằm ở Bước 3 (Cài đặt và tạo mã). Mục "Không giới hạn" luôn có sẵn cạnh các mức 10–60 giây, dùng được cho cả hai hình thức. Ở phòng điều khiển kiểu trình chiếu, phòng chờ không còn ô chọn thời gian; ô chọn giữa các câu vẫn còn để đổi cho câu kế tiếp.
+- **Bài tập về nhà (tự luyện)**, giống Kho báu/Café/Tank War: đặt *Mở từ* và *Đóng lúc* ở Bước 3, không cần thầy cô điều khiển; hết giờ đóng, học sinh không ghi điểm được nữa (Rules cũng chặn). Nút tạo mã mở thẳng trang báo cáo/xếp hạng. Mỗi bạn nhập mã, tự làm từng câu theo tốc độ riêng (có đếm giờ nếu đã chọn), xem đáp án và giải thích ngay, bạn nào vào cùng mã sẽ chơi chung và xem bảng xếp hạng cập nhật mỗi 5 giây. Mỗi câu đúng được 100 điểm, bằng điểm thì xếp theo số câu đúng rồi thời gian ít hơn. Thầy cô xem xếp hạng trực tiếp và có thể bấm **Đóng bài tập sớm**.
+- Kỹ thuật: câu hỏi (kèm đáp án) được lưu ở `classic/sessions/<mã>/pq` để học sinh tự chấm; tiến độ mỗi bạn ghi ở `classic/self/<mã>/<id>`. **Cần dán Rules mới `firebase-rules-full-v13.json`** (thêm nhánh `classic/self`, các nhánh khác giữ nguyên).
+
+## Trắc nghiệm Classic: giao diện toàn màn hình, hiệu ứng, nhạc nền
+
+- Giao diện rộng hết màn hình (phòng điều khiển, trang học sinh). Thanh đầu trang có 2 nút: **⛶** toàn màn hình thật và **🔊/🔇** bật/tắt toàn bộ âm thanh (nhạc nền lẫn hiệu ứng). Lựa chọn được nhớ trên máy.
+- Câu hỏi và đáp án vào có chuyển động; đáp án là ô màu A/B/C/D, chọn thì nổi lên. Công bố đáp án: ô đúng nháy xanh có ✔, ô chọn sai đỏ có ✘, kèm pháo giấy, +điểm bay lên, rung khi sai. Bảng xếp hạng trượt vào, kết thúc có pháo giấy.
+- Nhạc nền và âm thanh tạo bằng WebAudio (file `games/classic/fx.js`, không cần file nhạc). Âm thanh mặc định: **bật** ở phòng điều khiển của thầy cô và ở bài tập về nhà; **tắt** ở máy học sinh khi thầy cô trình chiếu (tránh cả lớp cùng phát tiếng), học sinh tự bật bằng nút 🔊. Trình duyệt chỉ cho phát tiếng sau khi bấm vào trang một lần.
+- Ở bài tập về nhà, đáp án vừa làm được tô đúng/sai ngay trên câu hỏi. Máy bật chế độ giảm chuyển động thì hiệu ứng tự tắt.
+
+- Màn hình câu hỏi vừa khít một màn hình: đồng hồ một hàng, câu hỏi và các ô đáp án tự co giãn, chỉ cuộn bên trong khung khi câu quá dài. **Đáp án đúng** (khối xanh, dấu ✔) và **Giải thích** (khối vàng, biểu tượng 💡) là hai khối riêng, xếp cạnh nhau khi màn hình đủ rộng.
+
+## Trắc nghiệm Classic: tạm dừng và danh sách đã/chưa chọn (phòng điều khiển)
+
+- Khi câu hỏi đang mở và có giới hạn thời gian, nút **⏸ Tạm dừng** đứng cạnh nút "Kết thúc câu". Bấm thì đồng hồ của thầy cô và của mọi học sinh dừng, câu hỏi trên máy học sinh bị làm mờ và không gửi được; bấm **▶ Tiếp tục** thì đếm tiếp đúng số giây còn lại. Học sinh vào lại hoặc tải lại trang lúc đang dừng vẫn thấy trạng thái tạm dừng. Câu không giới hạn thời gian không có nút này. Đang dừng vẫn bấm được "Kết thúc câu".
+- Dưới đồng hồ có hai danh sách cập nhật mỗi 2 giây: **✅ Đã chọn đáp án** và **⏳ Chưa chọn** (avatar + tên).
+- Kỹ thuật: số ms còn lại lưu ở `classic/sessions/<mã>/st/pz`; không cần đổi Rules.
