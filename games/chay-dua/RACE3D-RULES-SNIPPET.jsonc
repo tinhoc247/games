@@ -1,0 +1,47 @@
+{
+  // CHỈ LÀ NHÁNH MẪU ĐỂ GỘP VÀO object "rules" HIỆN CÓ.
+  // Không dán đè toàn bộ Firebase Rules đang chạy.
+  "race3d": {
+    "sessions": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && auth.token.email === 'sparklv12026@gmail.com'"
+      }
+    },
+    "players": {
+      "$code": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          "state": {
+            ".validate": "newData.hasChildren(['x','lane','speed','updatedAt']) && newData.child('lane').isNumber() && newData.child('speed').isNumber()"
+          }
+        }
+      }
+    },
+    "answers": {
+      "$code": {
+        "$uid": {
+          "$answerId": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.hasChildren(['questionIndex','choiceIndex'])",
+            ".validate": "newData.child('questionIndex').isNumber() && newData.child('choiceIndex').isNumber()"
+          }
+        }
+      }
+    },
+    "scores": {
+      "$code": { ".read": "auth != null", ".write": false }
+    },
+    "teamScores": {
+      "$code": { ".read": "auth != null", ".write": false }
+    },
+    "results": {
+      "$code": { ".read": "auth != null", ".write": false }
+    },
+    "privateAnswers": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}

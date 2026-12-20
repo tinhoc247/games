@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chạy đua 3D — bản thử nghiệm</title>
+<style>
+:root{color-scheme:dark;--panel:#101b2cdd;--line:#ffffff22;--cyan:#55e6ff;--gold:#ffd166}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#07111e;color:#f4f8ff;font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+.hud{position:fixed;inset:14px 14px auto;display:flex;gap:10px;justify-content:space-between;pointer-events:none;flex-wrap:wrap}
+.pill{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;backdrop-filter:blur(8px);box-shadow:0 8px 24px #0003}
+.pill b{color:var(--cyan)}.title{font-weight:800;letter-spacing:.4px}.sub{font-size:12px;color:#a9bdd5;margin-top:2px}
+#hint{position:fixed;left:50%;top:100px;transform:translateX(-50%);text-align:center;background:#07111ecc;border:1px solid var(--line);padding:9px 14px;border-radius:12px;max-width:90vw;font-size:13px}
+#question{display:none;position:fixed;inset:0;background:#020817b8;align-items:center;justify-content:center;padding:18px}
+.card{width:min(560px,100%);background:#101b2c;border:1px solid #ffffff2a;border-radius:22px;padding:24px;box-shadow:0 20px 80px #0008}
+.card h2{margin:0 0 8px;font-size:clamp(20px,4vw,28px)}.card p{color:#b9cbe0}
+.answers{display:grid;gap:10px;margin-top:18px}.answers button,.action{border:1px solid #ffffff24;border-radius:12px;padding:13px 15px;background:#1b2b43;color:white;text-align:left;font:inherit;cursor:pointer}.answers button:hover,.action:hover{border-color:var(--cyan);background:#243d58}
+#feedback{min-height:24px;margin-top:12px;font-weight:700}.bottom{position:fixed;inset:auto 14px 14px;display:flex;justify-content:space-between;align-items:end;gap:10px;pointer-events:none}.bottom>*{pointer-events:auto}
+.controls{display:grid;grid-template-columns:repeat(3,54px);gap:6px}.controls button{height:48px;border:1px solid var(--line);border-radius:12px;background:#101b2ccc;color:white;font-size:20px;touch-action:none}
+.controls .gas{background:#0c6174}.help{font-size:12px;color:#b9cbe0;max-width:320px;text-align:right}
+#end{display:none;position:fixed;inset:0;background:#07111eee;align-items:center;justify-content:center;padding:20px;text-align:center}
+@media(max-width:600px){.hud{inset:8px 8px auto}.pill{padding:8px 10px;font-size:13px}#hint{top:90px}.bottom{inset:auto 8px 8px}.help{max-width:170px;font-size:11px}.controls{grid-template-columns:repeat(3,46px)}.controls button{height:44px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="hud">
+ <div class="pill"><div class="title">🏁 CHẠY ĐUA 3D</div><div class="sub">Bản xem trước · chưa kết nối phòng</div></div>
+ <div class="pill">⏱ <b id="time">10:00</b>　|　🏆 Điểm <b id="score">0</b></div>
+ <div class="pill">🚗 Tốc độ <b id="speed">0</b>　|　⚡ Nitro <b id="nitro">100%</b></div>
+</div>
+<div id="hint">W / ↑ tăng tốc · S / ↓ phanh · A,D / ←,→ rẽ · Space dùng nitro</div>
+<div class="bottom">
+ <div class="controls" aria-label="Điều khiển cảm ứng">
+  <span></span><button data-key="ArrowUp">▲</button><span></span>
+  <button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button>
+ </div>
+ <div class="help">Bản thử nghiệm chạy trên một thiết bị. Câu hỏi và điểm chỉ lưu tạm trên máy này.</div>
+</div>
+<div id="question"><div class="card"><div class="sub">CÂU HỎI CHƯỚNG NGẠI VẬT</div><h2 id="qtitle"></h2><p>Trả lời đúng để nhận điểm và tăng nitro.</p><div class="answers" id="answers"></div><div id="feedback"></div></div></div>
+<div id="end"><div class="card"><div style="font-size:52px">🏆</div><h2>Hoàn thành lượt đua!</h2><p id="summary"></p><button class="action" onclick="location.reload()">Chơi lại</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.querySelector('#game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bd3f7);scene.fog=new THREE.Fog(0x8bd3f7,45,180);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,300);camera.position.set(0,5,10);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe4f7ff,0x39536a,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-8,18,8);sun.castShadow=true;scene.add(sun);
+const mat=(color,roughness=.8)=>new THREE.MeshStandardMaterial({color,roughness});
+const grass=new THREE.Mesh(new THREE.PlaneGeometry(300,300),mat(0x39804d));grass.rotation.x=-Math.PI/2;grass.position.y=-.12;scene.add(grass);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(12,260),mat(0x343b46));road.rotation.x=-Math.PI/2;road.position.set(0,-.06,-90);scene.add(road);
+const edgeMat=mat(0xffffff),lineMat=mat(0xf7e9a0);
+for(const x of [-6,6]){const e=new THREE.Mesh(new THREE.BoxGeometry(.18,.1,260),mat(0xffd166));e.position.set(x,0,-90);scene.add(e)}
+for(let z=12;z>-220;z-=9){const l=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,3.6),lineMat);l.position.set(0,.01,z);scene.add(l)}
+// trees and simple trackside scenery
+for(let z=8;z>-220;z-=12)for(const side of [-1,1]){const x=side*(9+Math.random()*7);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,1.6,7),mat(0x765039));trunk.position.set(x,.7,z-Math.random()*5);scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.1,2.8,8),mat([0x236b48,0x2b8553,0x357c4b][Math.random()*3|0]));crown.position.set(x,2.7,trunk.position.z);scene.add(crown)}
+// car group
+const car=new THREE.Group();scene.add(car);
+const body=new THREE.Mesh(new THREE.BoxGeometry(1.5,.48,2.5),mat(0x17c7e8,.35));body.position.y=.62;body.castShadow=true;car.add(body);
+const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.05,.48,1.15),mat(0x17324b,.3));cabin.position.set(0,1.05,-.15);car.add(cabin);
+const nose=new THREE.Mesh(new THREE.BoxGeometry(1.2,.16,.45),mat(0xffd166));nose.position.set(0,.75,-1.05);car.add(nose);
+for(const x of [-.82,.82])for(const z of [-.78,.8]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.27,.27,.18,16),mat(0x11151b));w.rotation.z=Math.PI/2;w.position.set(x,.36,z);car.add(w)}
+car.position.set(0,0,3);
+const obstacles=[];const obstacleMat=mat(0xf05a52);
+function spawnObstacle(z){const o=new THREE.Mesh(new THREE.BoxGeometry(1.1,.9,.9),obstacleMat);o.position.set((Math.random()*7-3.5),.45,z);o.userData={hit:false};scene.add(o);obstacles.push(o)}
+for(let z=-20;z>-210;z-=19+Math.random()*13)spawnObstacle(z);
+const questions=[
+ {q:'Thiết bị nào dùng để nhập văn bản?',a:['Bàn phím','Màn hình','Loa','Máy chiếu'],ok:0},
+ {q:'Mật khẩu an toàn nên có đặc điểm nào?',a:['Dễ đoán','Chỉ có tên mình','Kết hợp nhiều loại ký tự','Dùng 123456'],ok:2},
+ {q:'Phím tắt sao chép thường dùng là gì?',a:['Ctrl + V','Ctrl + C','Ctrl + X','Ctrl + Z'],ok:1},
+ {q:'Trình duyệt web dùng để làm gì?',a:['Duyệt trang web','In giấy trực tiếp','Sạc pin','Tăng dung lượng RAM'],ok:0},
+ {q:'Khi nhận liên kết đáng ngờ, em nên làm gì?',a:['Bấm ngay','Chia sẻ cho cả lớp','Không mở và kiểm tra nguồn','Nhập mật khẩu'],ok:2}
+];
+const keys=new Set();let speed=0,lane=0,score=0,nitro=100,remaining=600,paused=false,finished=false,nextQ=0;
+const $=s=>document.querySelector(s);
+addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys.add(e.key.toLowerCase());if(e.code==='Space')keys.add('space')});
+addEventListener('keyup',e=>{keys.delete(e.key.toLowerCase());if(e.code==='Space')keys.delete('space')});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key.toLowerCase();b.addEventListener('pointerdown',e=>{e.preventDefault();keys.add(k)});for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>keys.delete(k))});
+function showQuestion(){paused=true;const q=questions[nextQ++%questions.length];$('#qtitle').textContent=q.q;$('#feedback').textContent='';const box=$('#answers');box.innerHTML='';q.a.forEach((a,i)=>{const b=document.createElement('button');b.textContent=String.fromCharCode(65+i)+'. '+a;b.onclick=()=>{if(i===q.ok){score+=100;nitro=Math.min(100,nitro+25);speed=Math.min(1.25,speed+.25);$('#feedback').textContent='Đúng rồi! +100 điểm, +25% nitro';$('#feedback').style.color='#7ef0ae'}else{speed*=.35;$('#feedback').textContent='Chưa chính xác — xe giảm tốc';$('#feedback').style.color='#ff9d9d'}$('#score').textContent=score;$('#nitro').textContent=Math.round(nitro)+'%';setTimeout(()=>{$('#question').style.display='none';paused=false;obstacles.forEach(o=>o.position.z-=7)},900)};box.appendChild(b)});$('#question').style.display='flex'}
+let last=performance.now(),timer=0;
+function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.05);last=now;if(!paused&&!finished){timer+=dt;if(timer>=1){remaining=Math.max(0,remaining-1);timer=0;$('#time').textContent=Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');if(!remaining)endGame()}
+const gas=keys.has('w')||keys.has('arrowup'),brake=keys.has('s')||keys.has('arrowdown'),left=keys.has('a')||keys.has('arrowleft'),right=keys.has('d')||keys.has('arrowright'),boost=keys.has('space');
+speed=THREE.MathUtils.clamp(speed+(gas?.55:brake?-1.1:-.15)*dt,0,boost&&nitro>0?1.65:1.15);if(boost&&nitro>0){nitro=Math.max(0,nitro-24*dt);$('#nitro').textContent=Math.round(nitro)+'%'}
+lane=THREE.MathUtils.clamp(lane+((right?1:0)-(left?1:0))*dt*5,-4.5,4.5);car.position.x=THREE.MathUtils.lerp(car.position.x,lane,.14);car.rotation.z=THREE.MathUtils.lerp(car.rotation.z,(left?.12:0)-(right?.12:0),.12);
+for(const o of obstacles){o.position.z+=speed*25*dt;if(o.position.z>7){o.position.z=-210-Math.random()*30;o.position.x=Math.random()*7-3.5;o.userData.hit=false}if(!o.userData.hit&&Math.abs(o.position.z-car.position.z)<1.5&&Math.abs(o.position.x-car.position.x)<1.25){o.userData.hit=true;speed*=.25;showQuestion();break}}
+}
+camera.position.x=THREE.MathUtils.lerp(camera.position.x,car.position.x*.55,.06);camera.position.y=4.8;camera.position.z=9.5;camera.lookAt(car.position.x*.6,.7,-4);
+$('#speed').textContent=Math.round(speed*180);renderer.render(scene,camera)}
+function endGame(){finished=true;$('#end').style.display='flex';$('#summary').textContent='Điểm kiến thức: '+score+' · Thời gian đã chơi: '+(600-remaining)+' giây. Đây là kết quả cục bộ của bản xem trước.'}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

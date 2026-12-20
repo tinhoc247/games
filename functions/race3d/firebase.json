@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "source": ".",
+    "codebase": "race3d",
+    "runtime": "nodejs20"
+  }
+}
